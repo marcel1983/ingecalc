@@ -307,7 +307,7 @@ Para aportar código, antes de abrir un PR:
 3. Mantén `rustfmt`, `clippy` y `tsc` sin errores.
 4. No incluyas binarios, fuentes propietarias ni contenido de SMath Studio.
 
-Para vulnerabilidades, consulta [`SECURITY.md`](SECURITY.md). La convivencia en el
+Para vulnerabilidades, consulta [`SECURITY.md`](SECURITY.md). La firma de los instaladores se describe en [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md). La convivencia en el
 repositorio se rige por el [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) y las
 decisiones técnicas por la [guía de desarrollo](docs/guia-desarrollo.md).
 

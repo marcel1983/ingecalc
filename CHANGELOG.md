@@ -9,6 +9,8 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 - Cada versión publica una suma SHA-256 (`.sha256`) por instalador y una
   atestación de origen de GitHub, para comprobar que la descarga se compiló en
   GitHub Actions desde este repositorio (#26).
+- El workflow de release puede firmar el instalador de Windows con SignPath
+  Foundation; se activa al configurar SignPath (ver `CODE_SIGNING_POLICY.md`).
 - El instalador de Windows incluye editor, copyright y página del proyecto en
   sus metadatos.
 
