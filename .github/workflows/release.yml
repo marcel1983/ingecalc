@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   publish:
@@ -58,6 +60,7 @@ jobs:
       - run: npm ci
 
       - uses: tauri-apps/tauri-action@v1
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -76,7 +79,7 @@ jobs:
             - **Linux:** AppImage portátil y paquete `.deb`.
             - **macOS:** DMG para Apple Silicon y para Intel.
 
-            > Las compilaciones no están firmadas. Windows puede mostrar SmartScreen y macOS puede pedir confirmación al abrir la aplicación. Verifica siempre que la descarga provenga de este repositorio.
+            > Las compilaciones aún no están firmadas con un certificado de código. Windows puede mostrar SmartScreen, macOS puede pedir confirmación y algunos antivirus pueden dar falsos positivos con instaladores NSIS sin firma. Cada archivo se compila en GitHub Actions desde el código publicado: comprueba su suma SHA-256 (archivo `.sha256`) o su atestación de origen con `gh attestation verify <archivo> --repo marcel1983/ingecalc`.
 
             Consulta el [manual](https://github.com/marcel1983/ingecalc/blob/main/docs/manual.md) y las [notas de la versión](https://github.com/marcel1983/ingecalc/blob/main/CHANGELOG.md).
           releaseDraft: true
@@ -85,3 +88,45 @@ jobs:
           retryAttempts: 2
           args: ${{ matrix.args }}
           releaseAssetNamePattern: "[name]_[version]_[platform]_[arch][setup][ext]"
+
+      - name: Locate release files
+        id: files
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          files=()
+          for f in target/**/release/bundle/{nsis/*.exe,dmg/*.dmg,appimage/*.AppImage,deb/*.deb}; do
+            files+=("$f")
+          done
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No release files found" >&2
+            exit 1
+          fi
+          printf '%s\n' "${files[@]}"
+          {
+            echo "list<<EOF"
+            printf '%s\n' "${files[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: ${{ steps.files.outputs.list }}
+
+      - name: Upload SHA-256 checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FILES: ${{ steps.files.outputs.list }}
+          VERSION: ${{ steps.tauri.outputs.appVersion }}
+        run: |
+          sums=()
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            name=$(basename "$f")
+            (cd "$(dirname "$f")" && sha256sum "$name") > "$RUNNER_TEMP/$name.sha256"
+            cat "$RUNNER_TEMP/$name.sha256"
+            sums+=("$RUNNER_TEMP/$name.sha256")
+          done <<< "$FILES"
+          gh release upload "v$VERSION" "${sums[@]}" --clobber --repo "$GITHUB_REPOSITORY"
