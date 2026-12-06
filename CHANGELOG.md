@@ -4,6 +4,8 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-06
+
 ### Added
 
 - **Importación de datos de CSV y Excel.** Un documento puede guardar tablas
