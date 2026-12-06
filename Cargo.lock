@@ -720,6 +720,7 @@ dependencies = [
  "calamine",
  "csv",
  "doc-core",
+ "math-eval",
  "math-numeric",
  "rust_xlsxwriter",
  "thiserror 2.0.21",

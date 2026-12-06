@@ -340,6 +340,37 @@ M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)
 - Las columnas con texto o celdas vacías se guardan, pero todavía no están
   disponibles en las fórmulas.
 
+#### Unidades de las columnas
+
+Si el encabezado trae una unidad que IngeCalc conoce (`Luz (m)`,
+`Carga [kN/m]`, `Tensión (MPa)`, `Área (cm²)`, `N/mm2`), el vector de esa
+columna lleva la unidad y los cálculos la arrastran:
+
+```text
+vigas_Luz                  [4.5; 6; 5.25; 3.75] m
+vigas_Luz[2]               6 m
+M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)    resultado en kN·m
+max(M)                     81 kN·m
+vigas_Luz/(1 m)            el mismo vector sin unidad
+```
+
+- `length`, `size`, `max`, `min`, `sum`, `mean`, `median`, `stdev`, `cumsum`,
+  `sort`, `pick`, `filter`, `lookup` e `interp` conservan la unidad; `var` da
+  la unidad al cuadrado.
+- Las condiciones comparan con unidades: `find(x, vigas_Luz, x > 5 m)`.
+  Comparar con un número sin unidad da error, para no mezclar metros con
+  milímetros sin darse cuenta.
+- Sumar vectores con unidades distintas da error; multiplicar o dividir por un
+  número o una cantidad combina las unidades.
+- Las funciones de matrices que no tienen sentido con unidades (`inv`, `det`,
+  potencias…) piden quitar la unidad antes: `v/(1 m)`.
+- Una unidad desconocida (`uds`, `%`) deja la columna como números sin unidad.
+  La matriz completa de la tabla (`vigas`) mezcla columnas, así que no lleva
+  unidades.
+- Con **Página → Unidades… → Métrico** los resultados se pasan a unidades SI
+  base: un momento en kN·m se muestra en J. Para ver kN·m elige **Original** o
+  personaliza las magnitudes.
+
 ### Funciones para procesar datos
 
 Trabajan sobre vectores (una fila o una columna), como las columnas
@@ -362,9 +393,9 @@ importadas. Cada una tiene también un nombre en español.
 | `interp2(x, y, xs, ys, tabla)` | `interpolar2` | Interpolación bilineal en una tabla de doble entrada |
 
 ```text
-largas := find(x, vigas_Luz, x > 5)       posiciones de las vigas de más de 5 m
+largas := find(x, vigas_Luz, x > 5 m)     posiciones de las vigas de más de 5 m
 pick(vigas_Carga, largas)                 cargas de esas vigas
-count(m, M, m > 50)                       cuántos momentos superan 50
+count(x, M, x > 50 kN*m)                  cuántos momentos superan 50 kN·m
 k := interp(5, [3;4;6;8], [0.80;0.85;0.92;1.00])
 momento(w, L) := line(M := w*L^2/8, M)    función de varias líneas
 ```
@@ -393,7 +424,8 @@ que las regiones.
   o matrices, una hoja **Resultados** los pone en columnas, y cada tabla
   importada se copia en una hoja **Datos <nombre>**.
 - **Resultados CSV:** los vectores y matrices definidos con `:=` como columnas
-  (una matriz `M` da `M[:,1]`, `M[:,2]`…), con separador `;`, coma decimal y
+  (una matriz `M` da `M[:,1]`, `M[:,2]`…; si tienen unidad va en el
+  encabezado, como `M (kN·m)`), con separador `;`, coma decimal y
   codificación UTF-8, como los abre Excel en español. Desde la CLI:
   `ingecalc export calculo.smj csv resultados.csv`.
 - **PDF raster:** KaTeX + html2canvas + jsPDF; texto no seleccionable.
@@ -552,9 +584,8 @@ con `mathdoc-json` y los migra al formato actual al guardarlos.
 ## Limitaciones actuales
 
 - Una sola definición por nombre; sin ámbitos anidados ni recursión.
-- Matrices numéricas `f64`; no admiten cantidades heterogéneas.
-- Las unidades de las columnas importadas se guardan, pero los vectores de
-  datos aún no las aplican.
+- Una matriz tiene una sola unidad para todos sus elementos; no admite
+  cantidades heterogéneas.
 - Unidades propias lineales, sin offsets.
 - Racionales con enteros de 64 bits; complejos con funciones básicas.
 - El motor simbólico es acotado y no cubre todas las transformaciones de un CAS.

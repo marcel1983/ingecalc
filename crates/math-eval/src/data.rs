@@ -25,12 +25,18 @@ fn evaluate_condition_form(
             "{lower} expects a variable as its first argument"
         )));
     };
-    let Value::Matrix(rows) = evaluate_with(&args[1], environment)? else {
-        return Err(EvalError::Domain(format!(
-            "{lower} expects a vector as its second argument"
-        )));
+    let vector = evaluate_with(&args[1], environment)?;
+    let shape = match &vector {
+        Value::Matrix(rows) => rows.as_slice(),
+        Value::UnitMatrix(matrix) => matrix.rows.as_slice(),
+        _ => {
+            return Err(EvalError::Domain(format!(
+                "{lower} expects a vector as its second argument"
+            )))
+        }
     };
-    let cells = data_vector(&rows, lower)?;
+    data_vector(shape, lower)?;
+    let cells = loop_elements(vector, lower)?;
     if cells.len() > MAX_LOOP_ITERATIONS as usize {
         return Err(EvalError::InvalidLoop(format!(
             "the vector has more than {MAX_LOOP_ITERATIONS} elements"
@@ -40,10 +46,10 @@ fn evaluate_condition_form(
     let mut local = environment.clone();
     let mut kept = Vec::new();
     let mut positions = Vec::new();
-    for (index, cell) in cells.iter().enumerate() {
-        local.set(variable.clone(), Value::Real(*cell));
+    for (index, cell) in cells.into_iter().enumerate() {
+        local.set(variable.clone(), cell.clone());
         if truthy(&evaluate_with(&args[2], &mut local)?)? {
-            kept.push(*cell);
+            kept.push(vec![cell]);
             positions.push((index + 1) as f64);
         }
     }
@@ -54,7 +60,7 @@ fn evaluate_condition_form(
             "{lower}: ningún elemento cumple la condición"
         ))),
         "find" | "buscarindices" => Ok(column_vector(positions)),
-        _ => Ok(column_vector(kept)),
+        _ => collect_matrix(kept),
     }
 }
 

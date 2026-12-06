@@ -7,7 +7,7 @@
     "language": "es"
   },
   "settings": {
-    "units": "metric",
+    "units": "original",
     "precision": 4,
     "fractions": "auto",
     "notation": "auto",
@@ -141,8 +141,8 @@
           "y": 856.0,
           "w": 720,
           "h": 48,
-          "source": "\\text{largas} := \\text{find}\\left(x,\\text{vigas_Luz},x>5\\right)",
-          "ascii": "largas := find(x, vigas_Luz, x > 5)"
+          "source": "\\text{largas} := \\text{find}\\left(x,\\text{vigas_Luz},x>5\\,\\textcolor{blue}{\\text{m}}\\right)",
+          "ascii": "largas := find(x, vigas_Luz, x > 5 m)"
         },
         {
           "id": "m3-12",
@@ -161,8 +161,8 @@
           "y": 968.0,
           "w": 720,
           "h": 48,
-          "source": "\\text{count}\\left(m,M,m>50\\right)",
-          "ascii": "count(m, M, m > 50)"
+          "source": "\\text{count}\\left(x,M,x>50\\,\\textcolor{blue}{\\text{kN}}\\cdot\\textcolor{blue}{\\text{m}}\\right)",
+          "ascii": "count(x, M, x > 50 kN*m)"
         },
         {
           "id": "m3-14",

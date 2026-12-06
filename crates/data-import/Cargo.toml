@@ -8,6 +8,7 @@ license.workspace = true
 calamine = "0.39"
 csv = "1.4"
 doc-core = { path = "../doc-core" }
+math-eval = { path = "../math-eval" }
 math-numeric = { path = "../math-numeric" }
 thiserror.workspace = true
 

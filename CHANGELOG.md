@@ -15,7 +15,7 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   - En CSV se detecta el separador (`,`, `;` o tabulador) y se acepta la coma
     decimal con `;` o tabulador, como en los archivos de Excel en español.
   - Se reconocen unidades en el encabezado (`Carga (kN/m)`, `Luz [m]`) o en una
-    segunda fila; por ahora se guardan como información de la columna.
+    segunda fila.
   - CLI: `ingecalc import-data documento.smj datos.csv --name vigas` y
     `ingecalc refresh-data documento.smj`.
   - Escritorio: **Insertar → + Datos** abre un diálogo con vista previa y
@@ -43,6 +43,15 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   s y m, además de la tonelada `t` y la tonelada fuerza `tf`. Un nombre que ya
   existía (`min`, `cd`, `mm`) conserva su significado, y una variable con el
   mismo nombre que una unidad sigue teniendo prioridad.
+
+- **Unidades en las columnas importadas.** Una columna con una unidad conocida
+  en el encabezado da un vector con esa unidad: `vigas_Luz[2]` es `6 m`, el
+  momento `for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)` sale en kN·m, y
+  `max`, `sum`, `mean`, `filter`, `pick`, `lookup` o `interp` conservan la
+  unidad. Las condiciones comparan con unidades (`x > 5 m`), `v/(1 m)` quita
+  la unidad y los vectores y matrices escritos con cantidades (`[1 m, 250 cm]`)
+  también la llevan. El CSV de resultados pone la unidad en el encabezado
+  (`M (kN·m)`), y un CSV de una sola columna acepta la coma decimal.
 
 ### Changed
 
