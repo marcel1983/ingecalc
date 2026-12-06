@@ -216,6 +216,11 @@ T := 20"°C" + 5"K"
 - La multiplicación y la división combinan dimensiones.
 - **Página → Unidades…** permite elegir el sistema de resultados, personalizar
   magnitudes o conservar las unidades originales.
+- El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas
+  lineales en kN/m, presiones en kPa y pesos específicos en kN/m³. Si un
+  resultado ya está en una unidad estructural habitual (`N`, `tf`, `MPa`,
+  `N/mm²`, `kN/m²`, `mm`, `cm⁴`…) se respeta: una tensión en MPa sigue en MPa.
+  En **Métrico (SI)** el mismo momento aparece en J.
 - Las unidades propias deben ser lineales:
 
 ```text

@@ -211,6 +211,7 @@ const es: ManualContent = {
             "La multiplicación y la división combinan y simplifican dimensiones.",
             "Se admiten unidades SI, imperiales y localizadas.",
             "**Página → Unidades…** permite elegir el sistema de resultados, personalizar magnitudes o conservar las unidades originales.",
+            "El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas en kN/m y presiones en kPa, y respeta los resultados que ya están en MPa, N/mm², tf o mm.",
             "Las unidades propias se definen con `unit(\"nombre\") := expresión`."
           ]
         },
@@ -714,6 +715,7 @@ const en: ManualContent = {
             "Multiplication and division combine and simplify dimensions.",
             "SI, imperial and localized units are supported.",
             "**Page → Units…** chooses the result system, customizes quantities or keeps the original units.",
+            "The **Structural** system shows forces in kN, moments in kN·m, line loads in kN/m and pressures in kPa, and keeps results already in MPa, N/mm², tf or mm.",
             "Custom units are defined with `unit(\"name\") := expression`."
           ]
         },

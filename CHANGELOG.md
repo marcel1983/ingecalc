@@ -13,6 +13,13 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   existía (`min`, `cd`, `mm`) conserva su significado, y una variable con el
   mismo nombre que una unidad sigue teniendo prioridad.
 
+- **Sistema de unidades Estructural** en **Página → Unidades…**: fuerzas en kN,
+  momentos en kN·m (no en J), cargas lineales en kN/m, presiones en kPa y
+  pesos específicos en kN/m³. Los resultados que ya están en una unidad
+  estructural habitual (`MPa`, `N/mm²`, `kN/m²`, `tf`, `mm`, `cm⁴`…) se
+  respetan. El modo Personalizado también ofrece kN, MN, tf, kPa, MPa, GPa,
+  kJ y kN·m.
+
 ## [0.1.8] - 2026-11-20
 
 ### Changed
