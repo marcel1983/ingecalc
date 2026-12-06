@@ -20,6 +20,11 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   respetan. El modo Personalizado también ofrece kN, MN, tf, kPa, MPa, GPa,
   kJ y kN·m.
 
+### Changed
+
+- Los documentos nuevos usan el sistema de resultados **Estructural** en vez de
+  **Métrico (SI)**. Los documentos guardados conservan el sistema que tenían.
+
 ## [0.1.8] - 2026-11-20
 
 ### Changed

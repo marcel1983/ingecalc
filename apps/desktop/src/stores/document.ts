@@ -74,7 +74,7 @@ export function newDocument(): Document {
       language: "es"
     },
     settings: {
-      units: "metric",
+      units: "structural",
       unitOverrides: {},
       customConstants: [],
       personalDictionary: [],

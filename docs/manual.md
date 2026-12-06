@@ -220,7 +220,8 @@ T := 20"°C" + 5"K"
   lineales en kN/m, presiones en kPa y pesos específicos en kN/m³. Si un
   resultado ya está en una unidad estructural habitual (`N`, `tf`, `MPa`,
   `N/mm²`, `kN/m²`, `mm`, `cm⁴`…) se respeta: una tensión en MPa sigue en MPa.
-  En **Métrico (SI)** el mismo momento aparece en J.
+  En **Métrico (SI)** el mismo momento aparece en J. Los documentos nuevos
+  empiezan en **Estructural**; los existentes conservan su sistema.
 - Las unidades propias deben ser lineales:
 
 ```text
