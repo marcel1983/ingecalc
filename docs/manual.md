@@ -337,6 +337,44 @@ M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)
 - Las columnas con texto o celdas vacías se guardan, pero todavía no están
   disponibles en las fórmulas.
 
+### Funciones para procesar datos
+
+Trabajan sobre vectores (una fila o una columna), como las columnas
+importadas. Cada una tiene también un nombre en español.
+
+| Función | Alias | Resultado |
+|---|---|---|
+| `max(v)`, `min(v)` | `maximo`, `minimo` | Máximo y mínimo del vector |
+| `mean(v)` | `promedio` | Media aritmética |
+| `median(v)` | `mediana` | Mediana |
+| `stdev(v)`, `var(v)` | `desvest` | Desviación estándar y varianza muestrales |
+| `cumsum(v)` | `sumaacumulada` | Suma acumulada |
+| `filter(x, v, condición)` | `filtrar` | Elementos que cumplen la condición |
+| `find(x, v, condición)` | `buscarindices` | Posiciones que cumplen la condición |
+| `count(x, v, condición)` | `contar` | Cuántos elementos la cumplen |
+| `pick(v, posiciones)` | `elegir` | Elementos en esas posiciones |
+| `lookup(valor, claves, resultados)` | `buscar` | Resultado donde la clave es igual al valor |
+| `vlookup(valor, tabla, columna)` | `buscarv` | Como BUSCARV exacto: busca en la primera columna |
+| `interp(x, xs, ys)` | `interpolar` | Interpolación lineal; `xs` creciente |
+| `interp2(x, y, xs, ys, tabla)` | `interpolar2` | Interpolación bilineal en una tabla de doble entrada |
+
+```text
+largas := find(x, vigas_Luz, x > 5)       posiciones de las vigas de más de 5 m
+pick(vigas_Carga, largas)                 cargas de esas vigas
+count(m, M, m > 50)                       cuántos momentos superan 50
+k := interp(5, [3;4;6;8], [0.80;0.85;0.92;1.00])
+momento(w, L) := line(M := w*L^2/8, M)    función de varias líneas
+```
+
+- La condición usa la variable del primer argumento, que solo existe dentro de
+  la función.
+- `filter` y `find` dan error si ningún elemento cumple la condición; `count`
+  devuelve 0.
+- `lookup`, `vlookup`, `interp` e `interp2` dan error si el valor no está en la
+  tabla o queda fuera de su rango: nunca extrapolan.
+- Para funciones de varios pasos usa `line(...)`: cada `:=` dentro de `line`
+  crea una variable local.
+
 ## Constantes
 
 **Fórmulas → Constantes…** abre el catálogo de constantes físicas y de

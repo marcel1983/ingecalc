@@ -4,6 +4,7 @@
 include!("core.rs");
 include!("matrix.rs");
 include!("calls.rs");
+include!("data.rs");
 include!("helpers.rs");
 include!("document.rs");
 
