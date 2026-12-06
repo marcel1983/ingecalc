@@ -37,6 +37,13 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   hoja **Resultados** y una hoja **Datos <nombre>** por tabla importada. Los
   dos archivos se pueden volver a importar en IngeCalc.
 
+- **Múltiplos y submúltiplos SI.** El motor reconoce `kN`, `MN`, `kPa`, `MPa`,
+  `GPa`, `kN·m` (y `kNm`), `kJ`, `kW`, `mA`, `µs`/`us`, `nm`, `dm` y el resto
+  de prefijos de `p` a `G` sobre N, Pa, J, W, V, A, Hz, Ω, C, F, H, S, Wb, T,
+  s y m, además de la tonelada `t` y la tonelada fuerza `tf`. Un nombre que ya
+  existía (`min`, `cd`, `mm`) conserva su significado, y una variable con el
+  mismo nombre que una unidad sigue teniendo prioridad.
+
 ### Changed
 
 - Un índice único sobre un vector (una fila o una columna) devuelve el
