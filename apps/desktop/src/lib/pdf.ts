@@ -5,6 +5,7 @@ import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import * as katex from "katex";
 import { samplePlot } from "./api";
+import { tablePreview } from "./dataTable";
 import { formatPageText, getPageSetup } from "./pageSetup";
 import { computePlotView, plotSvgMarkup, type PlotSvgSeries } from "./plot";
 import type { Document, Page, PageSetup } from "../types/document";
@@ -210,6 +211,8 @@ async function renderPageAsync(
       image.src = region.src;
       image.alt = "";
       regionElement.appendChild(image);
+    } else if (region.type === "table") {
+      regionElement.appendChild(renderDataTable(doc, region.dataset, region.maxRows));
     } else {
       const visible = region.series.filter(
         (item) => item.visible && item.expression.trim()
@@ -285,4 +288,50 @@ function isTauri(): boolean {
     typeof globalThis.window !== "undefined" &&
     "__TAURI_INTERNALS__" in globalThis.window
   );
+}
+
+function renderDataTable(doc: Document, name: string, maxRows: number): HTMLElement {
+  const container = document.createElement("div");
+  container.className = "pdf-data-table";
+  const dataset = doc.datasets?.find((item) => item.name === name);
+  if (!dataset) {
+    container.textContent = `[Tabla de datos no encontrada: ${name}]`;
+    return container;
+  }
+
+  const preview = tablePreview(dataset, maxRows);
+  const caption = document.createElement("div");
+  caption.className = "pdf-data-table-caption";
+  caption.textContent = [dataset.name, dataset.source.path, dataset.source.sheet, dataset.source.range]
+    .filter(Boolean)
+    .join(" · ");
+  container.appendChild(caption);
+
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const column of preview.columns) {
+    const cell = document.createElement("th");
+    cell.textContent = column.header;
+    head.appendChild(cell);
+  }
+  const body = table.createTBody();
+  for (const row of preview.rows) {
+    const tableRow = body.insertRow();
+    row.forEach((value, index) => {
+      const cell = tableRow.insertCell();
+      cell.textContent = value;
+      if (preview.columns[index]?.numeric) {
+        cell.style.textAlign = "right";
+      }
+    });
+  }
+  container.appendChild(table);
+
+  if (preview.hiddenRows > 0) {
+    const more = document.createElement("div");
+    more.className = "pdf-data-table-caption";
+    more.textContent = `… y ${preview.hiddenRows} filas más (${preview.totalRows} en total)`;
+    container.appendChild(more);
+  }
+  return container;
 }

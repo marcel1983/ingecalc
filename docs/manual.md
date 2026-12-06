@@ -291,7 +291,15 @@ Un documento puede guardar tablas leídas de archivos `.csv`, `.tsv`, `.txt`,
 documento sigue calculando aunque el archivo original se mueva o falte, y se
 puede volver a leer cuando el archivo cambia.
 
-Por ahora la importación se hace desde la CLI:
+En la aplicación, **Insertar → + Datos** abre el diálogo de importación:
+eliges el archivo, el nombre de la tabla y, en hojas de cálculo, la hoja y el
+rango. La vista previa muestra los nombres de variable de cada columna antes de
+insertar la tabla en la página. Si el archivo cambia, la tabla muestra **El
+archivo cambió** y el botón **Actualizar** lo vuelve a leer. **Filas visibles**
+controla cuántas filas aparecen en la página y en las exportaciones (LaTeX,
+ODT, Excel y PDF).
+
+También se puede importar desde la CLI:
 
 ```bash
 ingecalc import-data calculo.smj datos/vigas.csv --name vigas

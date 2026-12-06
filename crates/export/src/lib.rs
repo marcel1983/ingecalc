@@ -6,6 +6,7 @@ mod latex_pdf;
 mod mathml;
 mod odt;
 mod results;
+mod table;
 mod xlsx;
 
 use serde::{Deserialize, Serialize};

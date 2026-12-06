@@ -203,6 +203,35 @@ pub enum Region {
     Text(TextRegion),
     Image(ImageRegion),
     Plot(PlotRegion),
+    Table(TableRegion),
+}
+
+/// Shows an imported dataset as a table on the page.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableRegion {
+    pub id: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// Name of the dataset in `Document::datasets`.
+    pub dataset: String,
+    /// Rows shown on the page and in exports.
+    #[serde(default = "default_table_rows")]
+    pub max_rows: usize,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pinned: bool,
+}
+
+fn default_table_rows() -> usize {
+    10
+}
+
+impl Document {
+    pub fn dataset(&self, name: &str) -> Option<&Dataset> {
+        self.datasets.iter().find(|dataset| dataset.name == name)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -312,6 +341,7 @@ impl Region {
             Region::Text(region) => &region.id,
             Region::Image(region) => &region.id,
             Region::Plot(region) => &region.id,
+            Region::Table(region) => &region.id,
         }
     }
 }

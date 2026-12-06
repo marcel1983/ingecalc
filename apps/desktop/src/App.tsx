@@ -16,6 +16,8 @@ import { ViewOptionsDialog } from "./components/ViewOptionsDialog";
 import { UnitSettingsDialog } from "./components/UnitSettingsDialog";
 import { NumberFormatDialog } from "./components/NumberFormatDialog";
 import { ConstantsDialog } from "./components/ConstantsDialog";
+import { ImportDataDialog } from "./components/ImportDataDialog";
+import { changedDatasets as findChangedDatasets } from "./lib/api";
 import { HelpDialog } from "./components/HelpDialog";
 import { getLastMathField, getSelectedLatex } from "./components/MathField";
 import { latexToAscii } from "./components/InlineMath";
@@ -129,6 +131,13 @@ export default function App() {
   const addFooterRegion = useDocumentStore((state) => state.addFooterRegion);
   const addImageRegion = useDocumentStore((state) => state.addImageRegion);
   const addPlotRegion = useDocumentStore((state) => state.addPlotRegion);
+  const addTableRegion = useDocumentStore((state) => state.addTableRegion);
+  const upsertDataset = useDocumentStore((state) => state.upsertDataset);
+  const docPath = useDocumentStore((state) => state.docPath);
+  const setDocPath = useDocumentStore((state) => state.setDocPath);
+  const setChangedDatasets = useDocumentStore(
+    (state) => state.setChangedDatasets
+  );
   const addPage = useDocumentStore((state) => state.addPage);
   const setPageSize = useDocumentStore((state) => state.setPageSize);
   const updatePageSetup = useDocumentStore((state) => state.updatePageSetup);
@@ -167,6 +176,7 @@ export default function App() {
   const [unitSettingsOpen, setUnitSettingsOpen] = useState(false);
   const [numberFormatOpen, setNumberFormatOpen] = useState(false);
   const [constantsOpen, setConstantsOpen] = useState(false);
+  const [importDataOpen, setImportDataOpen] = useState(false);
   const [paletteKind, setPaletteKind] = useState<PaletteKind | null>(null);
   const [unitDialogOpen, setUnitDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<RibbonTab>("inicio");
@@ -362,6 +372,38 @@ export default function App() {
     };
   }, [doc, recalcToken, setMathResults]);
 
+  const datasetSources = (doc.datasets ?? [])
+    .map((dataset) => `${dataset.name}:${dataset.source.path}:${dataset.source.modified ?? ""}`)
+    .join("|");
+
+  useEffect(() => {
+    if (!isTauri() || !datasetSources) {
+      setChangedDatasets([]);
+      return;
+    }
+
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const names = await findChangedDatasets(
+          useDocumentStore.getState().doc,
+          docPath ?? undefined
+        );
+        if (!cancelled) {
+          setChangedDatasets(names);
+        }
+      } catch {
+        // A failed check leaves the stored copies in use.
+      }
+    };
+    void check();
+    window.addEventListener("focus", check);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", check);
+    };
+  }, [datasetSources, docPath, setChangedDatasets]);
+
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (!draftResolved) {
@@ -469,6 +511,7 @@ export default function App() {
     try {
       const loaded = await invoke<typeof doc>("load_document", { path });
       setDoc(loaded);
+      setDocPath(path);
       resolveDraft();
       const next = rememberRecentFile(
         readRecentFiles(),
@@ -512,6 +555,7 @@ export default function App() {
       }
 
       await invoke("save_document", { path, document: doc });
+      setDocPath(path);
       resolveDraft();
       setRecentFiles(rememberRecentFile(readRecentFiles(), path, doc.metadata.title || path));
       setStatus("Documento guardado");
@@ -723,6 +767,14 @@ export default function App() {
   const handleAddPlot = () => {
     addPlotRegion();
     setStatus("Gráfico 2D añadido");
+  };
+
+  const handleAddTable = () => {
+    if (!isTauri()) {
+      setStatus("La importación de datos requiere la aplicación de escritorio");
+      return;
+    }
+    setImportDataOpen(true);
   };
 
   const handleAddHeaderRegion = () => {
@@ -1330,6 +1382,7 @@ export default function App() {
                 <button onClick={addTextRegion} title="Añadir región de texto">{t("actions.addText")}</button>
                 <button onClick={handleAddImage} title="Insertar imagen">{t("actions.addImage")}</button>
                 <button onClick={handleAddPlot} title="Insertar gráfico 2D">{t("actions.addPlot")}</button>
+                <button onClick={handleAddTable} title="Importar una tabla de CSV o Excel">{t("actions.addTable")}</button>
               </RibbonGroup>
 
               <RibbonGroup label={t("groups.document")}>
@@ -1360,6 +1413,7 @@ export default function App() {
                 <button onClick={addTextRegion} title="Añadir región de texto">{t("actions.addText")}</button>
                 <button onClick={handleAddImage} title="Insertar imagen">{t("actions.addImage")}</button>
                 <button onClick={handleAddPlot} title="Insertar gráfico 2D">{t("actions.addPlot")}</button>
+                <button onClick={handleAddTable} title="Importar una tabla de CSV o Excel">{t("actions.addTable")}</button>
                 <button onClick={handleAddPage} title="Añadir página">{t("actions.addPage")}</button>
               </RibbonGroup>
 
@@ -1801,6 +1855,30 @@ export default function App() {
             setNumberFormatOpen(false);
             setStatus(
               `Formato numérico: ${format.precision} decimales, ${format.notation}`
+            );
+          }}
+        />
+      )}
+
+      {importDataOpen && (
+        <ImportDataDialog
+          existingNames={(doc.datasets ?? []).map((dataset) => dataset.name)}
+          documentPath={docPath}
+          onClose={() => setImportDataOpen(false)}
+          onInsert={(dataset) => {
+            const hasRegion = doc.pages.some((page) =>
+              page.regions.some(
+                (region) =>
+                  region.type === "table" && region.dataset === dataset.name
+              )
+            );
+            upsertDataset(dataset);
+            if (!hasRegion) {
+              addTableRegion(dataset.name);
+            }
+            setImportDataOpen(false);
+            setStatus(
+              `Tabla ${dataset.name} importada: ${dataset.rows.length} filas`
             );
           }}
         />

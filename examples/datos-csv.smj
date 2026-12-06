@@ -94,6 +94,16 @@
           "h": 56.0,
           "source": "vigas[2,2]",
           "ascii": "vigas[2,2]"
+        },
+        {
+          "id": "table-vigas",
+          "type": "table",
+          "x": 60,
+          "y": 484.0,
+          "w": 560,
+          "h": 200,
+          "dataset": "vigas",
+          "maxRows": 10
         }
       ]
     }
