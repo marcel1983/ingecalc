@@ -1,4 +1,5 @@
 import type { Document } from "../types/document";
+import { isNumericColumn } from "./dataTable";
 import { ENGINEERING_CONSTANTS } from "./engineeringConstants";
 
 export type MathCompletionKind =
@@ -111,7 +112,21 @@ const FUNCTIONS: Array<{ name: string; description: string }> = [
   { name: "qr", description: "Descomposición QR" },
   { name: "rank", description: "Rango de una matriz" },
   { name: "rref", description: "Forma escalonada reducida" },
-  { name: "eigenvalues", description: "Autovalores de una matriz simétrica" }
+  { name: "eigenvalues", description: "Autovalores de una matriz simétrica" },
+  { name: "max", description: "Máximo de un vector o de varios valores" },
+  { name: "min", description: "Mínimo de un vector o de varios valores" },
+  { name: "median", description: "Mediana de un vector" },
+  { name: "stdev", description: "Desviación estándar muestral (DESVEST)" },
+  { name: "var", description: "Varianza muestral" },
+  { name: "cumsum", description: "Suma acumulada de un vector" },
+  { name: "filter", description: "filter(x, v, condición): elementos que cumplen la condición" },
+  { name: "find", description: "find(x, v, condición): posiciones que cumplen la condición" },
+  { name: "count", description: "count(x, v, condición): cuántos elementos la cumplen" },
+  { name: "pick", description: "pick(v, posiciones): elementos en esas posiciones" },
+  { name: "lookup", description: "lookup(valor, claves, resultados): búsqueda exacta" },
+  { name: "vlookup", description: "vlookup(valor, tabla, columna): como BUSCARV exacto" },
+  { name: "interp", description: "interp(x, xs, ys): interpolación lineal en una tabla" },
+  { name: "interp2", description: "interp2(x, y, xs, ys, tabla): interpolación bilineal" }
 ];
 
 const MATH_CONSTANTS: Array<{
@@ -255,6 +270,34 @@ export function buildMathCompletions(document: Document): MathCompletion[] {
       insert: completionLatex(constant.name)
     })
   );
+  const data: MathCompletion[] = (document.datasets ?? []).flatMap((dataset) => {
+    const columns = dataset.columns.flatMap((column, index) =>
+      isNumericColumn(dataset, index)
+        ? [
+            {
+              id: `data:${dataset.name}:${column.key}`,
+              name: `${dataset.name}_${column.key}`,
+              kind: "variable" as const,
+              description: `Columna «${column.header}» de ${dataset.name}${column.unit ? ` (${column.unit})` : ""}`,
+              insert: completionLatex(`${dataset.name}_${column.key}`)
+            }
+          ]
+        : []
+    );
+    if (columns.length === 0) {
+      return [];
+    }
+    return [
+      {
+        id: `data:${dataset.name}`,
+        name: dataset.name,
+        kind: "variable" as const,
+        description: `Tabla importada: ${dataset.rows.length} filas`,
+        insert: completionLatex(dataset.name)
+      },
+      ...columns
+    ];
+  });
   const operators: MathCompletion[] = OPERATORS.map((item) => ({
     id: `operator:${item.name}`,
     name: item.name,
@@ -268,6 +311,7 @@ export function buildMathCompletions(document: Document): MathCompletion[] {
     completions.set(item.id, item);
   }
   for (const item of [
+    ...data,
     ...functions,
     ...custom,
     ...constants,

@@ -21,6 +21,7 @@ import type { MathCompletion } from "../lib/mathCompletions";
 import { GRID_SIZE } from "../lib/viewOptions";
 import { MathRegion } from "./MathRegion";
 import { PlotRegion } from "./PlotRegion";
+import { TableRegion } from "./TableRegion";
 import { TextRegion } from "./TextRegion";
 
 type Props = {
@@ -449,6 +450,9 @@ export function RegionFrame({
       {region.type === "plot" && (
         <PlotRegion region={region} onChange={(patch) => onChange(patch)} />
       )}
+      {region.type === "table" && (
+        <TableRegion region={region} onChange={(patch) => onChange(patch)} />
+      )}
     </div>
   );
 }
@@ -463,5 +467,7 @@ function regionLabel(type: Region["type"]): string {
       return "Región de imagen";
     case "plot":
       return "Región de gráfico 2D";
+    case "table":
+      return "Región de tabla de datos";
   }
 }

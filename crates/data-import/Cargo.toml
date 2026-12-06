@@ -1,0 +1,15 @@
+[package]
+name = "data-import"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+calamine = "0.39"
+csv = "1.4"
+doc-core = { path = "../doc-core" }
+math-numeric = { path = "../math-numeric" }
+thiserror.workspace = true
+
+[dev-dependencies]
+rust_xlsxwriter = "0.105"

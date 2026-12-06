@@ -27,6 +27,9 @@ fn evaluate_call(
         "product" | "producto" if args.len() == 3 => {
             return evaluate_matrix_reduction("product", args, environment, true)
         }
+        name if is_condition_form(name, args) => {
+            return evaluate_condition_form(name, args, environment)
+        }
         "while" | "mientras" => return evaluate_while(args, environment),
         "line" | "bloque" => return evaluate_line(args, environment),
         "error" => return evaluate_error(args),
@@ -767,6 +770,9 @@ fn map_quantity<F: Fn(f64) -> f64>(value: Value, function: F) -> Result<Value, E
 }
 
 fn evaluate_builtin(name: &str, values: &[Value]) -> Result<Value, EvalError> {
+    if let Some(result) = data_builtin(name, values) {
+        return result;
+    }
     match (name, values) {
         ("sqrt", [value]) => match value {
             Value::Complex(value) => Ok(Value::Complex(value.sqrt())),

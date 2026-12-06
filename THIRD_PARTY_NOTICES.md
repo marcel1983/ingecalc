@@ -33,8 +33,9 @@ Do not use the SMath Studio font, icons or other proprietary assets.
 ## Rust crates
 
 The Rust workspace uses crates such as `serde`, `serde_json`, `thiserror`,
-`uuid`, `clap`, `tracing`, `zip`, and `base64`. Most are dual-licensed
-MIT/Apache-2.0; `zip` is MIT.
+`uuid`, `clap`, `tracing`, `zip`, `base64`, `csv` and `calamine`. Most are
+dual-licensed MIT/Apache-2.0; `zip` and `calamine` are MIT, and `csv` is
+MIT or Unlicense.
 
 Before a release, generate a complete inventory with:
 

@@ -236,3 +236,124 @@ fn reports_errors_for_invalid_operations() {
     assert!(evaluate_text("det([1,2;3,4;5,6])").is_err());
     assert!(evaluate_text("error(\"fallo\")").is_err());
 }
+
+#[test]
+fn imported_data_is_available_to_every_region() {
+    let data = vec![
+        (
+            "cargas".to_string(),
+            Value::Matrix(vec![vec![10.0, 4.0], vec![20.0, 5.0], vec![30.0, 6.0]]),
+        ),
+        (
+            "cargas_Carga".to_string(),
+            Value::Matrix(vec![vec![10.0], vec![20.0], vec![30.0]]),
+        ),
+    ];
+    let items = vec![
+        (
+            "total".to_string(),
+            "total := sum(v, cargas_Carga, v)".to_string(),
+        ),
+        ("use".to_string(), "total * 1 N".to_string()),
+        ("cell".to_string(), "cargas[2,2]".to_string()),
+        ("rows".to_string(), "size(cargas)".to_string()),
+        ("clash".to_string(), "cargas := 1".to_string()),
+    ];
+    let results = evaluate_document_with_constants_and_data(&items, &[], &data);
+    let text = |index: usize| results[index].result.as_ref().map(Value::display);
+    assert_eq!(text(1).unwrap(), "60 N");
+    assert_eq!(text(2).unwrap(), "5");
+    assert!(matches!(
+        &results[4].result,
+        Err(EvalError::DuplicateDefinition(name)) if name.contains("dato importado")
+    ));
+}
+
+#[test]
+fn single_index_on_vectors_returns_the_element() {
+    let value = |text: &str| evaluate_text(text).map(|value| value.display());
+    assert_eq!(value("[10;20;30][2]").unwrap(), "20");
+    assert_eq!(value("[10,20,30][3]").unwrap(), "30");
+    assert_eq!(value("[1,2;3,4][2]").unwrap(), "[3, 4]");
+    assert!(value("[10;20;30][4]").is_err());
+}
+
+#[test]
+fn data_functions_on_vectors() {
+    let value = |text: &str| evaluate_text(text).map(|value| value.display());
+    assert_eq!(value("max([1;5;3])").unwrap(), "5");
+    assert_eq!(value("maximo([1;5;3])").unwrap(), "5");
+    assert_eq!(value("max(1, 2)").unwrap(), "2");
+    assert_eq!(value("min([4,2,9])").unwrap(), "2");
+    assert_eq!(value("promedio([1;2;3])").unwrap(), "2");
+    assert_eq!(value("median([1;5;3;10])").unwrap(), "4");
+    assert_eq!(value("mediana([1;5;3])").unwrap(), "3");
+    assert_eq!(value("var([1;2;3;4])").unwrap(), "1.6666666667");
+    assert_eq!(value("cumsum([1;2;3])").unwrap(), "[1; 3; 6]");
+    assert!(value("stdev([1])").is_err());
+    assert!(
+        value("max([1,2;3,4])").is_err(),
+        "statistics expect a vector"
+    );
+}
+
+#[test]
+fn filters_and_counts_with_a_condition() {
+    let value = |text: &str| evaluate_text(text).map(|value| value.display());
+    assert_eq!(value("filter(x, [1;6;3;8], x > 4)").unwrap(), "[6; 8]");
+    assert_eq!(value("filtrar(x, [1,6,3,8], x <= 3)").unwrap(), "[1; 3]");
+    assert_eq!(value("find(x, [1;6;3;8], x > 4)").unwrap(), "[2; 4]");
+    assert_eq!(value("count(x, [1;6;3;8], x > 4)").unwrap(), "2");
+    assert_eq!(value("contar(x, [1;2], x > 4)").unwrap(), "0");
+    assert!(value("filter(x, [1;2], x > 4)").is_err());
+    assert_eq!(value("pick([10;20;30], [3;1])").unwrap(), "[30; 10]");
+    assert!(value("pick([10;20], [3])").is_err());
+}
+
+#[test]
+fn looks_up_and_interpolates_tables() {
+    let value = |text: &str| evaluate_text(text).map(|value| value.display());
+    assert_eq!(value("lookup(3, [1;2;3], [10;20;30])").unwrap(), "30");
+    assert!(value("lookup(4, [1;2;3], [10;20;30])").is_err());
+    assert_eq!(value("buscarv(2, [1,100;2,200], 2)").unwrap(), "200");
+    assert!(value("vlookup(2, [1,100;2,200], 3)").is_err());
+    assert_eq!(value("interp(2.5, [1;2;3], [10;20;40])").unwrap(), "30");
+    assert_eq!(value("interpolar(3, [1;2;3], [10;20;40])").unwrap(), "40");
+    assert!(value("interp(4, [1;2;3], [10;20;40])").is_err());
+    assert!(value("interp(1, [1;1;3], [10;20;40])").is_err());
+    assert_eq!(
+        value("interp2(1.5, 15, [1;2], [10;20], [0,10;100,110])").unwrap(),
+        "55"
+    );
+    assert_eq!(
+        value("interp2(2, 20, [1;2], [10;20], [0,10;100,110])").unwrap(),
+        "110"
+    );
+}
+
+#[test]
+fn condition_forms_work_with_imported_data() {
+    let data = vec![
+        (
+            "vigas_Luz".to_string(),
+            Value::Matrix(vec![vec![4.5], vec![6.0], vec![5.25]]),
+        ),
+        (
+            "vigas_Carga".to_string(),
+            Value::Matrix(vec![vec![12.5], vec![18.0], vec![15.75]]),
+        ),
+    ];
+    let items = vec![
+        ("limit".to_string(), "Lmax := 5".to_string()),
+        (
+            "long".to_string(),
+            "largas := find(x, vigas_Luz, x > Lmax)".to_string(),
+        ),
+        ("loads".to_string(), "pick(vigas_Carga, largas)".to_string()),
+    ];
+    let results = evaluate_document_with_constants_and_data(&items, &[], &data);
+    assert_eq!(
+        results[2].result.as_ref().map(Value::display).unwrap(),
+        "[18; 15.75]"
+    );
+}
