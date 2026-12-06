@@ -58,7 +58,7 @@ enum Commands {
     Export {
         /// Path to the .smj document.
         input: String,
-        /// Output format: "latex", "odt", "xlsx" or "pdf".
+        /// Output format: "latex", "odt", "xlsx", "csv" (vector results) or "pdf".
         format: String,
         /// Output file path.
         output: String,
@@ -286,6 +286,9 @@ fn main() {
                     std::fs::write(&output, bytes).map_err(export::ExportError::from)
                 }),
                 "xlsx" => export::export_xlsx(&document).and_then(|bytes| {
+                    std::fs::write(&output, bytes).map_err(export::ExportError::from)
+                }),
+                "csv" => export::export_results_csv(&document).and_then(|bytes| {
                     std::fs::write(&output, bytes).map_err(export::ExportError::from)
                 }),
                 "pdf" | "pdf-latex" => export::export_pdf_latex(

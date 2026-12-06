@@ -47,13 +47,32 @@ pub fn export_xlsx(document: &Document) -> Result<Vec<u8>, ExportError> {
     let (calculations_sheet, calculation_rows) = build_calculations_sheet(document, &evaluations);
     let document_sheet = build_document_sheet(document, &evaluations, &calculation_rows);
 
+    let mut sheets = vec![
+        (SHEET_DOCUMENT.to_string(), document_sheet),
+        (SHEET_CALCULATIONS.to_string(), calculations_sheet),
+    ];
+    let results = crate::data_results::result_columns(document);
+    if !results.is_empty() {
+        sheets.push(("Resultados".to_string(), build_results_sheet(&results)));
+    }
+    for dataset in &document.datasets {
+        sheets.push((
+            sheet_name(&format!("Datos {}", dataset.name), &sheets),
+            build_dataset_sheet(dataset),
+        ));
+    }
+    let names = sheets
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect::<Vec<_>>();
+
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
     write_file(
         &mut zip,
         "[Content_Types].xml",
-        content_types(document_sheet.rows.len(), calculations_sheet.rows.len()),
+        content_types(names.len()),
         options,
     )?;
     write_file(&mut zip, "_rels/.rels", root_relationships(), options)?;
@@ -64,26 +83,22 @@ pub fn export_xlsx(document: &Document) -> Result<Vec<u8>, ExportError> {
         options,
     )?;
     write_file(&mut zip, "docProps/app.xml", app_properties(), options)?;
-    write_file(&mut zip, "xl/workbook.xml", workbook_xml(), options)?;
+    write_file(&mut zip, "xl/workbook.xml", workbook_xml(&names), options)?;
     write_file(
         &mut zip,
         "xl/_rels/workbook.xml.rels",
-        workbook_relationships(),
+        workbook_relationships(names.len()),
         options,
     )?;
     write_file(&mut zip, "xl/styles.xml", styles_xml(), options)?;
-    write_file(
-        &mut zip,
-        "xl/worksheets/sheet1.xml",
-        document_sheet.to_xml(),
-        options,
-    )?;
-    write_file(
-        &mut zip,
-        "xl/worksheets/sheet2.xml",
-        calculations_sheet.to_xml(),
-        options,
-    )?;
+    for (index, (_, sheet)) in sheets.iter().enumerate() {
+        write_file(
+            &mut zip,
+            &format!("xl/worksheets/sheet{}.xml", index + 1),
+            sheet.to_xml(),
+            options,
+        )?;
+    }
 
     Ok(zip.finish()?.into_inner())
 }
@@ -1195,19 +1210,29 @@ fn xml_escape(value: &str) -> String {
 // Package files
 // ---------------------------------------------------------------------------
 
-fn content_types(_document_rows: usize, _calculation_rows: usize) -> String {
-    r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+fn content_types(sheets: usize) -> String {
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
 <Default Extension="xml" ContentType="application/xml"/>
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+"#,
+    );
+    for index in 1..=sheets {
+        writeln!(
+            xml,
+            r#"<Override PartName="/xl/worksheets/sheet{index}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>"#
+        )
+        .expect("writing to a String cannot fail");
+    }
+    xml.push_str(
+        r#"<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
 <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
-</Types>"#
-        .into()
+</Types>"#,
+    );
+    xml
 }
 
 fn root_relationships() -> String {
@@ -1220,26 +1245,136 @@ fn root_relationships() -> String {
         .into()
 }
 
-fn workbook_relationships() -> String {
-    r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+fn workbook_relationships(sheets: usize) -> String {
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
-<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>"#
-        .into()
+"#,
+    );
+    for index in 1..=sheets {
+        writeln!(
+            xml,
+            r#"<Relationship Id="rId{index}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{index}.xml"/>"#
+        )
+        .expect("writing to a String cannot fail");
+    }
+    writeln!(
+        xml,
+        r#"<Relationship Id="rId{}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>"#,
+        sheets + 1
+    )
+    .expect("writing to a String cannot fail");
+    xml.push_str("</Relationships>");
+    xml
 }
 
-fn workbook_xml() -> String {
-    r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+fn workbook_xml(names: &[&str]) -> String {
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheets>
-<sheet name="Documento" sheetId="1" r:id="rId1"/>
-<sheet name="Cálculos" sheetId="2" r:id="rId2"/>
-</sheets>
+"#,
+    );
+    for (index, name) in names.iter().enumerate() {
+        writeln!(
+            xml,
+            r#"<sheet name="{}" sheetId="{}" r:id="rId{}"/>"#,
+            xml_escape(name),
+            index + 1,
+            index + 1
+        )
+        .expect("writing to a String cannot fail");
+    }
+    xml.push_str(
+        r#"</sheets>
 <calcPr calcId="191029" fullCalcOnLoad="1"/>
-</workbook>"#
-        .into()
+</workbook>"#,
+    );
+    xml
+}
+
+/// Excel sheet names: at most 31 characters, without `[]:*?/\`, unique.
+fn sheet_name(base: &str, existing: &[(String, Sheet)]) -> String {
+    let clean: String = base
+        .chars()
+        .filter(|c| !matches!(c, '[' | ']' | ':' | '*' | '?' | '/' | '\\'))
+        .take(28)
+        .collect();
+    let mut name = clean.clone();
+    let mut suffix = 2;
+    while existing
+        .iter()
+        .any(|(used, _)| used.eq_ignore_ascii_case(&name))
+    {
+        name = format!("{clean} {suffix}");
+        suffix += 1;
+    }
+    name
+}
+
+fn build_results_sheet(columns: &[crate::data_results::ResultColumn]) -> Sheet {
+    let mut sheet = Sheet::new(
+        "Resultados",
+        vec![Column {
+            min: 1,
+            max: columns.len() as u32,
+            width: 16.0,
+        }],
+        Some(1),
+    );
+    let header = sheet.add_row();
+    for (index, column) in columns.iter().enumerate() {
+        sheet.text(header, index as u32 + 1, &column.header, STYLE_HEADER);
+    }
+    let rows = columns
+        .iter()
+        .map(|column| column.values.len())
+        .max()
+        .unwrap_or(0);
+    for row in 0..rows {
+        let excel_row = sheet.add_row();
+        for (index, column) in columns.iter().enumerate() {
+            if let Some(value) = column.values.get(row) {
+                sheet.number(excel_row, index as u32 + 1, *value, STYLE_NUMBER);
+            }
+        }
+    }
+    sheet
+}
+
+fn build_dataset_sheet(dataset: &doc_core::Dataset) -> Sheet {
+    let width = dataset.columns.len().max(1) as u32;
+    let mut sheet = Sheet::new(
+        &dataset.name,
+        vec![Column {
+            min: 1,
+            max: width,
+            width: 16.0,
+        }],
+        Some(1),
+    );
+    for (index, cells) in crate::data_results::dataset_rows(dataset)
+        .iter()
+        .enumerate()
+    {
+        let row = sheet.add_row();
+        for (column, cell) in cells.iter().enumerate() {
+            let column = column as u32 + 1;
+            match cell {
+                doc_core::DataCell::Number(value) => {
+                    sheet.number(row, column, *value, STYLE_NUMBER)
+                }
+                doc_core::DataCell::Text(text) => sheet.text(
+                    row,
+                    column,
+                    text,
+                    if index == 0 { STYLE_HEADER } else { STYLE_BODY },
+                ),
+                doc_core::DataCell::Empty => {}
+            }
+        }
+    }
+    sheet
 }
 
 fn core_properties(document: &Document) -> String {

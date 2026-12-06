@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod data_results;
 mod html;
 mod latex;
 mod latex_pdf;
@@ -33,6 +34,7 @@ pub enum ExportError {
     Latex(String),
 }
 
+pub use data_results::export_results_csv;
 pub use latex::export_latex;
 pub use latex_pdf::{detect_latex_engine, export_pdf_latex, find_latex_engine};
 pub use odt::export_odt;

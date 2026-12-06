@@ -31,6 +31,12 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   `lookup`, `vlookup` (BUSCARV exacto), `interp` (lineal) e `interp2`
   (bilineal). Aparecen en el autocompletado y en la paleta de Estadística.
 
+- **Exportación de resultados.** **Exportar → Resultados CSV** (y
+  `ingecalc export doc.smj csv salida.csv`) guarda los vectores y matrices
+  calculados como columnas, con `;` y coma decimal. El libro de Excel añade la
+  hoja **Resultados** y una hoja **Datos <nombre>** por tabla importada. Los
+  dos archivos se pueden volver a importar en IngeCalc.
+
 ### Changed
 
 - Un índice único sobre un vector (una fila o una columna) devuelve el
