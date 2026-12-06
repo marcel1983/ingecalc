@@ -508,7 +508,56 @@ impl UnitRegistry {
             registry.alias(alias, "h");
         }
 
+        registry.add_si_prefixes();
+        registry.add("t", 1_000.0, 0.0, mass);
+        registry.alias("tonelada", "t");
+        registry.add("tf", 9_806.65, 0.0, Dimension::new(1, 1, -2, 0, 0, 0, 0));
+
         registry
+    }
+
+    /// Prefixed forms of the SI units used in engineering: `kN`, `MPa`,
+    /// `kN·m`, `ms`, `nm`… A prefixed symbol that already exists, such as
+    /// `min` or `cd`, keeps its meaning.
+    fn add_si_prefixes(&mut self) {
+        const PREFIXES: [(&str, f64); 10] = [
+            ("G", 1e9),
+            ("M", 1e6),
+            ("k", 1e3),
+            ("h", 1e2),
+            ("d", 1e-1),
+            ("c", 1e-2),
+            ("m", 1e-3),
+            ("µ", 1e-6),
+            ("n", 1e-9),
+            ("p", 1e-12),
+        ];
+        const BASES: [&str; 17] = [
+            "N", "Pa", "J", "W", "V", "A", "Hz", "Ω", "C", "F", "H", "S", "Wb", "T", "s", "m",
+            "N·m",
+        ];
+        if let Some(unit) = self.units.get("N").cloned() {
+            let dimension = unit.dimension.mul(&self.units["m"].dimension);
+            self.add("N·m", 1.0, 0.0, dimension);
+        }
+        for base in BASES {
+            let Some(unit) = self.units.get(base).cloned() else {
+                continue;
+            };
+            for (prefix, factor) in PREFIXES {
+                let symbol = format!("{prefix}{base}");
+                if self.units.contains_key(&symbol) {
+                    continue;
+                }
+                self.add(&symbol, unit.factor * factor, 0.0, unit.dimension);
+                if prefix == "µ" {
+                    self.alias(&format!("u{base}"), &symbol);
+                }
+            }
+        }
+        for (alias, canonical) in [("Nm", "N·m"), ("kNm", "kN·m"), ("MNm", "MN·m")] {
+            self.alias(alias, canonical);
+        }
     }
 
     pub fn global() -> &'static Self {
@@ -980,6 +1029,30 @@ fn format_engineering(value: f64, decimals: usize, trim_zeros: bool) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn includes_prefixed_si_units() {
+        let registry = UnitRegistry::global();
+        let factor = |symbol: &str| registry.lookup(symbol).map(|unit| unit.factor);
+        assert_eq!(factor("kN"), Some(1_000.0));
+        assert_eq!(factor("MPa"), Some(1_000_000.0));
+        assert_eq!(factor("kPa"), Some(1_000.0));
+        assert_eq!(factor("GPa"), Some(1e9));
+        assert_eq!(factor("kN·m"), Some(1_000.0));
+        assert_eq!(factor("kNm"), Some(1_000.0));
+        assert_eq!(factor("t"), Some(1_000.0));
+        assert_eq!(factor("tf"), Some(9_806.65));
+        assert_eq!(factor("us"), factor("µs"));
+        assert_eq!(
+            registry.lookup("kN").unwrap().dimension,
+            registry.lookup("N").unwrap().dimension
+        );
+        // Existing symbols keep their meaning.
+        assert_eq!(factor("min"), Some(60.0));
+        assert_eq!(factor("cd"), Some(1.0));
+        assert_eq!(factor("mm"), Some(0.001));
+    }
+
     use super::*;
 
     #[test]
