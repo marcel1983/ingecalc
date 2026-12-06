@@ -336,7 +336,7 @@ const es: ManualContent = {
       icon: "▦",
       title: "Datos de CSV y Excel",
       summary: "Tablas importadas de CSV, Excel u ODS y usadas en las fórmulas.",
-      keywords: ["datos", "csv", "excel", "xlsx", "ods", "tabla", "importar", "columna"],
+      keywords: ["datos", "csv", "excel", "xlsx", "ods", "tabla", "importar", "columna", "filtrar", "buscarv", "interpolar", "promedio", "máximo"],
       blocks: [
         {
           type: "paragraph",
@@ -363,6 +363,19 @@ const es: ManualContent = {
           type: "note",
           title: "Limitación",
           text: "Las unidades de los encabezados se guardan, pero los vectores de datos todavía no las aplican. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+        },
+        {
+          type: "code",
+          title: "Funciones para procesar datos",
+          text: "max(v)  min(v)  mean(v)  median(v)  stdev(v)  var(v)  cumsum(v)\nfilter(x, v, x > 5)        elementos que cumplen la condición\nfind(x, v, x > 5)          posiciones que la cumplen\ncount(x, v, x > 5)         cuántos la cumplen\npick(v, posiciones)        elementos en esas posiciones\nlookup(valor, claves, resultados)\nvlookup(valor, tabla, columna)    como BUSCARV exacto\ninterp(x, xs, ys)          interpolación lineal\ninterp2(x, y, xs, ys, tabla)      interpolación bilineal\nmomento(w, L) := line(M := w*L^2/8, M)"
+        },
+        {
+          type: "list",
+          items: [
+            "Alias en español: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
+            "`lookup`, `vlookup`, `interp` e `interp2` dan error fuera de la tabla: nunca extrapolan.",
+            "`line(...)` permite funciones de varios pasos con variables locales."
+          ]
         }
       ]
     },
@@ -874,7 +887,7 @@ const en: ManualContent = {
       icon: "▦",
       title: "CSV and Excel data",
       summary: "Tables imported from CSV, Excel or ODS files and used in formulas.",
-      keywords: ["data", "csv", "excel", "xlsx", "ods", "table", "import", "column"],
+      keywords: ["data", "csv", "excel", "xlsx", "ods", "table", "import", "column", "filter", "vlookup", "interpolate", "mean", "maximum"],
       blocks: [
         {
           type: "paragraph",
@@ -901,6 +914,19 @@ const en: ManualContent = {
           type: "note",
           title: "Limitation",
           text: "Header units are stored, but data vectors do not apply them yet. Columns with text or empty cells are shown but not used in formulas."
+        },
+        {
+          type: "code",
+          title: "Functions for data",
+          text: "max(v)  min(v)  mean(v)  median(v)  stdev(v)  var(v)  cumsum(v)\nfilter(x, v, x > 5)        elements that meet the condition\nfind(x, v, x > 5)          positions that meet it\ncount(x, v, x > 5)         how many meet it\npick(v, positions)         elements at those positions\nlookup(value, keys, results)\nvlookup(value, table, column)     like an exact VLOOKUP\ninterp(x, xs, ys)          linear interpolation\ninterp2(x, y, xs, ys, table)      bilinear interpolation\nmoment(w, L) := line(M := w*L^2/8, M)"
+        },
+        {
+          type: "list",
+          items: [
+            "Spanish aliases: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
+            "`lookup`, `vlookup`, `interp` and `interp2` fail outside the table: they never extrapolate.",
+            "`line(...)` gives multi-step functions with local variables."
+          ]
         }
       ]
     },

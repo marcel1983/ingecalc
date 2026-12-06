@@ -259,10 +259,11 @@ fn collect_dependencies(
         Expr::Call { name, args } => {
             calls.insert(name.clone());
             let lower = name.to_ascii_lowercase();
-            if matches!(
+            if (matches!(
                 lower.as_str(),
                 "for" | "para" | "sum" | "sumatoria" | "product" | "producto"
-            ) && (args.len() == 4 || args.len() == 3)
+            ) || is_condition_form(&lower, args))
+                && (args.len() == 4 || args.len() == 3)
             {
                 if let Expr::Symbol(variable) = &args[0] {
                     if args.len() == 4 {

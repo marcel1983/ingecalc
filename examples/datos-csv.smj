@@ -104,6 +104,75 @@
           "h": 200,
           "dataset": "vigas",
           "maxRows": 10
+        },
+        {
+          "id": "t3-8",
+          "type": "text",
+          "x": 60,
+          "y": 700.0,
+          "w": 720,
+          "h": 36,
+          "html": "<p><strong>Procesar los datos</strong></p>"
+        },
+        {
+          "id": "m3-9",
+          "type": "math",
+          "x": 60,
+          "y": 744.0,
+          "w": 720,
+          "h": 48,
+          "source": "M_{max} := \\text{max}\\left(M\\right)",
+          "ascii": "M_max := max(M)"
+        },
+        {
+          "id": "m3-10",
+          "type": "math",
+          "x": 60,
+          "y": 800.0,
+          "w": 720,
+          "h": 48,
+          "source": "\\text{median}\\left(\\text{vigas_Carga}\\right)",
+          "ascii": "median(vigas_Carga)"
+        },
+        {
+          "id": "m3-11",
+          "type": "math",
+          "x": 60,
+          "y": 856.0,
+          "w": 720,
+          "h": 48,
+          "source": "\\text{largas} := \\text{find}\\left(x,\\text{vigas_Luz},x>5\\right)",
+          "ascii": "largas := find(x, vigas_Luz, x > 5)"
+        },
+        {
+          "id": "m3-12",
+          "type": "math",
+          "x": 60,
+          "y": 912.0,
+          "w": 720,
+          "h": 48,
+          "source": "\\text{pick}\\left(\\text{vigas_Carga},\\text{largas}\\right)",
+          "ascii": "pick(vigas_Carga, largas)"
+        },
+        {
+          "id": "m3-13",
+          "type": "math",
+          "x": 60,
+          "y": 968.0,
+          "w": 720,
+          "h": 48,
+          "source": "\\text{count}\\left(m,M,m>50\\right)",
+          "ascii": "count(m, M, m > 50)"
+        },
+        {
+          "id": "m3-14",
+          "type": "math",
+          "x": 60,
+          "y": 1024.0,
+          "w": 720,
+          "h": 48,
+          "source": "k := \\text{interp}\\left(5,\\begin{pmatrix}3\\\\4\\\\6\\\\8\\end{pmatrix},\\begin{pmatrix}0.80\\\\0.85\\\\0.92\\\\1.00\\end{pmatrix}\\right)",
+          "ascii": "k := interp(5, [3;4;6;8], [0.80;0.85;0.92;1.00])"
         }
       ]
     }

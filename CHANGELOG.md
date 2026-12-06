@@ -25,6 +25,12 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   - Las tablas se exportan a LaTeX, ODT, Excel y PDF.
   - El autocompletado ofrece las tablas importadas y sus columnas numéricas.
 
+- **Funciones para procesar datos**, con nombre en inglés y en español:
+  `max`/`min` de un vector, `median`, `stdev`, `var`, `cumsum`,
+  `filter`/`find`/`count` con una condición (`filter(x, v, x > 5)`), `pick`,
+  `lookup`, `vlookup` (BUSCARV exacto), `interp` (lineal) e `interp2`
+  (bilineal). Aparecen en el autocompletado y en la paleta de Estadística.
+
 ### Changed
 
 - Un índice único sobre un vector (una fila o una columna) devuelve el
