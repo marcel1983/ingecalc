@@ -209,6 +209,9 @@ T := 20"°C" + 5"K"
 ```
 
 - Se admiten unidades SI, imperiales y localizadas.
+- Las unidades SI de uso técnico aceptan prefijos de `p` a `G`: `kN`, `MN`,
+  `kPa`, `MPa`, `GPa`, `kN·m` (también `kNm`), `kJ`, `kW`, `mA`, `µs` (o `us`),
+  `nm`, `dm`… También están la tonelada `t` y la tonelada fuerza `tf`.
 - La suma y la resta convierten a la unidad de la izquierda.
 - La multiplicación y la división combinan dimensiones.
 - **Página → Unidades…** permite elegir el sistema de resultados, personalizar

@@ -4,7 +4,14 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 
 ## [Unreleased]
 
-Sin cambios pendientes de publicar.
+### Added
+
+- **Múltiplos y submúltiplos SI.** El motor reconoce `kN`, `MN`, `kPa`, `MPa`,
+  `GPa`, `kN·m` (y `kNm`), `kJ`, `kW`, `mA`, `µs`/`us`, `nm`, `dm` y el resto
+  de prefijos de `p` a `G` sobre N, Pa, J, W, V, A, Hz, Ω, C, F, H, S, Wb, T,
+  s y m, además de la tonelada `t` y la tonelada fuerza `tf`. Un nombre que ya
+  existía (`min`, `cd`, `mm`) conserva su significado, y una variable con el
+  mismo nombre que una unidad sigue teniendo prioridad.
 
 ## [0.1.8] - 2026-11-20
 
