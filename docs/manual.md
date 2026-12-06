@@ -217,6 +217,12 @@ T := 20"°C" + 5"K"
 - La multiplicación y la división combinan dimensiones.
 - **Página → Unidades…** permite elegir el sistema de resultados, personalizar
   magnitudes o conservar las unidades originales.
+- El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas
+  lineales en kN/m, presiones en kPa y pesos específicos en kN/m³. Si un
+  resultado ya está en una unidad estructural habitual (`N`, `tf`, `MPa`,
+  `N/mm²`, `kN/m²`, `mm`, `cm⁴`…) se respeta: una tensión en MPa sigue en MPa.
+  En **Métrico (SI)** el mismo momento aparece en J. Los documentos nuevos
+  empiezan en **Estructural**; los existentes conservan su sistema.
 - Las unidades propias deben ser lineales:
 
 ```text
@@ -367,9 +373,9 @@ vigas_Luz/(1 m)            el mismo vector sin unidad
 - Una unidad desconocida (`uds`, `%`) deja la columna como números sin unidad.
   La matriz completa de la tabla (`vigas`) mezcla columnas, así que no lleva
   unidades.
-- Con **Página → Unidades… → Métrico** los resultados se pasan a unidades SI
-  base: un momento en kN·m se muestra en J. Para ver kN·m elige **Original** o
-  personaliza las magnitudes.
+- Con el sistema de resultados **Estructural** (el de los documentos nuevos)
+  los momentos salen en kN·m. En **Métrico (SI)** se pasan a unidades SI base
+  y un momento en kN·m se muestra en J.
 
 ### Funciones para procesar datos
 

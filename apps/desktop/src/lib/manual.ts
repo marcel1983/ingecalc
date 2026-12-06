@@ -211,6 +211,7 @@ const es: ManualContent = {
             "La multiplicación y la división combinan y simplifican dimensiones.",
             "Se admiten unidades SI, imperiales y localizadas.",
             "**Página → Unidades…** permite elegir el sistema de resultados, personalizar magnitudes o conservar las unidades originales.",
+            "El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas en kN/m y presiones en kPa, y respeta los resultados que ya están en MPa, N/mm², tf o mm. Es el sistema de los documentos nuevos.",
             "Las unidades propias se definen con `unit(\"nombre\") := expresión`."
           ]
         },
@@ -362,7 +363,7 @@ const es: ManualContent = {
         {
           type: "note",
           title: "Unidades de las columnas",
-          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con unidades de resultado **Métrico** los momentos se muestran en J; elige **Original** para ver kN·m. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con el sistema **Estructural** (el de los documentos nuevos) se muestran en kN·m; en **Métrico (SI)** aparecen en J. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
         },
         {
           type: "code",
@@ -763,6 +764,7 @@ const en: ManualContent = {
             "Multiplication and division combine and simplify dimensions.",
             "SI, imperial and localized units are supported.",
             "**Page → Units…** chooses the result system, customizes quantities or keeps the original units.",
+            "The **Structural** system shows forces in kN, moments in kN·m, line loads in kN/m and pressures in kPa, and keeps results already in MPa, N/mm², tf or mm. New documents start with it.",
             "Custom units are defined with `unit(\"name\") := expression`."
           ]
         },
@@ -914,7 +916,7 @@ const en: ManualContent = {
         {
           type: "note",
           title: "Column units",
-          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. With **Metric** result units, moments are shown in J; choose **Original** to see kN·m. Columns with text or empty cells are shown but not used in formulas."
+          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. The **Structural** system (used by new documents) shows them in kN·m; **Metric (SI)** shows J. Columns with text or empty cells are shown but not used in formulas."
         },
         {
           type: "code",

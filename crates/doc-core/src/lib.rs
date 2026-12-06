@@ -175,7 +175,7 @@ impl Default for PageSetup {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            units: "metric".into(),
+            units: "structural".into(),
             precision: 4,
             fractions: "auto".into(),
             notation: "auto".into(),

@@ -7,7 +7,7 @@
     "language": "es"
   },
   "settings": {
-    "units": "original",
+    "units": "structural",
     "precision": 4,
     "fractions": "auto",
     "notation": "auto",

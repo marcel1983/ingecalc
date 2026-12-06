@@ -53,8 +53,17 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
   también la llevan. El CSV de resultados pone la unidad en el encabezado
   (`M (kN·m)`), y un CSV de una sola columna acepta la coma decimal.
 
+- **Sistema de unidades Estructural** en **Página → Unidades…**: fuerzas en kN,
+  momentos en kN·m (no en J), cargas lineales en kN/m, presiones en kPa y
+  pesos específicos en kN/m³. Los resultados que ya están en una unidad
+  estructural habitual (`MPa`, `N/mm²`, `kN/m²`, `tf`, `mm`, `cm⁴`…) se
+  respetan. El modo Personalizado también ofrece kN, MN, tf, kPa, MPa, GPa,
+  kJ y kN·m.
+
 ### Changed
 
+- Los documentos nuevos usan el sistema de resultados **Estructural** en vez de
+  **Métrico (SI)**. Los documentos guardados conservan el sistema que tenían.
 - Un índice único sobre un vector (una fila o una columna) devuelve el
   elemento: `[10;20;30][2] = 20`. En matrices de varias filas y columnas,
   `A[i]` sigue devolviendo la fila `i`.

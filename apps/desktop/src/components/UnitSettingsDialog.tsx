@@ -30,7 +30,7 @@ export function UnitSettingsDialog({
   const initialSystem = normalizedSystem(units);
   const [system, setSystem] = useState<ResultUnitSystem>(initialSystem);
   const [values, setValues] = useState<Record<string, string>>(() => ({
-    ...resultUnitDefaults(initialSystem === "imperial" ? "imperial" : "metric"),
+    ...resultUnitDefaults(initialSystem),
     ...overrides
   }));
 
@@ -48,7 +48,7 @@ export function UnitSettingsDialog({
 
   const chooseSystem = (next: ResultUnitSystem) => {
     setSystem(next);
-    if (next === "metric" || next === "imperial") {
+    if (next === "metric" || next === "structural" || next === "imperial") {
       setValues({ ...resultUnitDefaults(next) });
     }
   };
