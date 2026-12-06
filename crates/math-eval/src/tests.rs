@@ -357,3 +357,88 @@ fn condition_forms_work_with_imported_data() {
         "[18; 15.75]"
     );
 }
+
+fn unit_vector(values: &[f64], unit: &str) -> Value {
+    Value::UnitMatrix(math_numeric::UnitMatrix::from_display(
+        values.iter().map(|value| vec![*value]).collect(),
+        parse_unit(unit).expect("unit"),
+    ))
+}
+
+#[test]
+fn parses_units_from_column_headers() {
+    for (text, symbol) in [
+        ("m", "m"),
+        ("kN/m", "kN/m"),
+        ("kN·m", "kN·m"),
+        ("MPa", "MPa"),
+    ] {
+        assert_eq!(
+            parse_unit(text).map(|unit| unit.symbol),
+            Some(symbol.to_string())
+        );
+    }
+    assert!(parse_unit("m²").is_some());
+    assert!(parse_unit("N/mm2").is_some());
+    for text in ["", "%", "unidades", "2", "x+1", "°C"] {
+        assert!(parse_unit(text).is_none(), "{text}");
+    }
+}
+
+#[test]
+fn vectors_with_units_keep_them_in_calculations() {
+    let data = vec![
+        ("vigas_Luz".to_string(), unit_vector(&[4.5, 6.0, 5.25], "m")),
+        (
+            "vigas_Carga".to_string(),
+            unit_vector(&[12.5, 18.0, 15.75], "kN/m"),
+        ),
+    ];
+    let items = [
+        ("n", "n := length(vigas_Luz)"),
+        ("M", "M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"),
+        ("Mmax", "max(M)"),
+        ("first", "vigas_Luz[1]"),
+        ("total", "sum(vigas_Luz)"),
+        ("loop", "sum(v, vigas_Luz, v)"),
+        ("mean", "mean(vigas_Carga)"),
+        ("long", "largas := find(x, vigas_Luz, x > 5 m)"),
+        ("picked", "pick(vigas_Carga, largas)"),
+        ("filtered", "filter(x, vigas_Luz, x > 5 m)"),
+        ("count", "count(x, M, x > 50 kN*m)"),
+        ("scaled", "2*vigas_Luz"),
+        ("plain", "vigas_Luz/(1 m)"),
+        ("interp", "interp(5 m, [4 m, 6 m], [10 kN/m, 20 kN/m])"),
+        ("lookup", "lookup(6 m, vigas_Luz, vigas_Carga)"),
+        ("bad", "vigas_Luz + vigas_Carga"),
+        ("cmp", "count(x, vigas_Luz, x > 5)"),
+        ("literal", "[1 m, 250 cm]"),
+    ]
+    .map(|(id, text)| (id.to_string(), text.to_string()));
+    let results = evaluate_document_with_constants_and_data(&items, &[], &data);
+    let shown = |id: &str| {
+        let evaluation = results.iter().find(|item| item.id == id).unwrap();
+        match &evaluation.result {
+            Ok(value) => value.display(),
+            Err(error) => format!("error: {error}"),
+        }
+    };
+    assert_eq!(shown("n"), "3");
+    assert_eq!(shown("M"), "[31.640625, 81, 54.263671875] kN·m");
+    assert_eq!(shown("Mmax"), "81 kN·m");
+    assert_eq!(shown("first"), "4.5 m");
+    assert_eq!(shown("total"), "15.75 m");
+    assert_eq!(shown("loop"), "15.75 m");
+    assert_eq!(shown("mean"), "15.4166666667 kN/m");
+    assert_eq!(shown("long"), "[2; 3]");
+    assert_eq!(shown("picked"), "[18; 15.75] kN/m");
+    assert_eq!(shown("filtered"), "[6; 5.25] m");
+    assert_eq!(shown("count"), "2");
+    assert_eq!(shown("scaled"), "[9; 12; 10.5] m");
+    assert_eq!(shown("plain"), "[4.5; 6; 5.25]");
+    assert_eq!(shown("lookup"), "18 kN/m");
+    assert_eq!(shown("interp"), "15 kN/m");
+    assert!(shown("bad").starts_with("error: unit error"));
+    assert!(shown("cmp").starts_with("error: unit error"));
+    assert_eq!(shown("literal"), "[1, 2.5] m");
+}

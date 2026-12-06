@@ -274,6 +274,9 @@ pub enum Value {
     Text(String),
     /// Numeric matrix stored by rows.
     Matrix(Vec<Vec<Real>>),
+    /// Matrix whose elements share one unit, such as a column of imported
+    /// data in metres. Values are stored in SI base units, like `Quantity`.
+    UnitMatrix(UnitMatrix),
     /// A user-defined function definition.
     Function {
         name: String,
@@ -311,7 +314,11 @@ impl Value {
             Self::Real(value) => Some(*value),
             Self::Rational(value) => Some(value.to_f64()),
             Self::Quantity(quantity) => quantity.scalar(),
-            Self::Text(_) | Self::Complex(_) | Self::Matrix(_) | Self::Function { .. } => None,
+            Self::Text(_)
+            | Self::Complex(_)
+            | Self::Matrix(_)
+            | Self::UnitMatrix(_)
+            | Self::Function { .. } => None,
         }
     }
 
@@ -351,8 +358,15 @@ impl Value {
     }
 
     pub fn convert_units(&mut self, preferences: &math_units::UnitPreferences) {
-        if let Self::Quantity(quantity) = self {
-            *quantity = math_units::convert_quantity(quantity, preferences);
+        match self {
+            Self::Quantity(quantity) => {
+                *quantity = math_units::convert_quantity(quantity, preferences);
+            }
+            Self::UnitMatrix(matrix) => {
+                let sample = Quantity::new(1.0, matrix.unit.clone());
+                matrix.unit = math_units::convert_quantity(&sample, preferences).unit;
+            }
+            _ => {}
         }
     }
 
@@ -383,22 +397,77 @@ impl Value {
             Self::Complex(value) => value.display_with_format(format),
             Self::Quantity(quantity) => quantity.display_with_format(format),
             Self::Text(value) => value.clone(),
-            Self::Matrix(rows) => {
-                let body = rows
-                    .iter()
-                    .map(|row| {
-                        row.iter()
-                            .map(|value| format_number_with(*value, format))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                format!("[{body}]")
+            Self::Matrix(rows) => format_rows(rows, format, |value| value),
+            Self::UnitMatrix(matrix) => {
+                let unit = &matrix.unit;
+                let body = format_rows(&matrix.rows, format, |value| {
+                    (value - unit.offset) / unit.factor
+                });
+                if unit.symbol.is_empty() {
+                    body
+                } else {
+                    format!("{body} {}", unit.symbol)
+                }
             }
             Self::Function { name, params } => format!("{name}({})", params.join(", ")),
         }
     }
+}
+
+/// Matrix of values that share one unit. `rows` hold SI base values.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnitMatrix {
+    pub rows: Vec<Vec<Real>>,
+    pub unit: math_units::Unit,
+}
+
+impl UnitMatrix {
+    /// Build from values expressed in `unit`.
+    pub fn from_display(rows: Vec<Vec<Real>>, unit: math_units::Unit) -> Self {
+        let rows = rows
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .map(|value| value * unit.factor + unit.offset)
+                    .collect()
+            })
+            .collect();
+        Self { rows, unit }
+    }
+
+    /// Element as a quantity in the matrix unit.
+    pub fn quantity(&self, value: Real) -> Quantity {
+        Quantity {
+            value,
+            unit: self.unit.clone(),
+        }
+    }
+
+    /// Values expressed in the matrix unit, as shown to the user.
+    pub fn display_rows(&self) -> Vec<Vec<Real>> {
+        self.rows
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|value| (value - self.unit.offset) / self.unit.factor)
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+fn format_rows(rows: &[Vec<Real>], format: &NumberFormat, map: impl Fn(Real) -> Real) -> String {
+    let body = rows
+        .iter()
+        .map(|row| {
+            row.iter()
+                .map(|value| format_number_with(map(*value), format))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    format!("[{body}]")
 }
 
 #[cfg(test)]

@@ -179,3 +179,31 @@ fn refresh_detects_and_reads_changes() {
         "a missing file keeps the stored copy"
     );
 }
+
+#[test]
+fn columns_with_known_units_carry_them() {
+    let rows = read_csv(b"Viga;Luz (m);Carga (kN/m);Cuenta (uds)\nV1;4,5;12,5;1\nV2;6;18;2\n")
+        .expect("csv");
+    let dataset = build_dataset("vigas", rows, HeaderMode::Auto).expect("dataset");
+    let variables = dataset_variables(&[dataset]);
+    let shown = |name: &str| {
+        variables
+            .iter()
+            .find(|(variable, _)| variable == name)
+            .map(|(_, value)| value.display())
+            .unwrap()
+    };
+    assert_eq!(shown("vigas_Luz"), "[4.5; 6] m");
+    assert_eq!(shown("vigas_Carga"), "[12.5; 18] kN/m");
+    // An unknown unit keeps plain numbers.
+    assert_eq!(shown("vigas_Cuenta"), "[1; 2]");
+    // The whole table mixes units, so it stays a plain matrix.
+    assert_eq!(shown("vigas"), "[4.5, 12.5, 1; 6, 18, 2]");
+}
+
+#[test]
+fn single_column_reads_decimal_comma() {
+    let rows = read_csv("M (kN·m)\n31,5\n81\n".as_bytes()).expect("csv");
+    let dataset = build_dataset("res", rows, HeaderMode::Auto).expect("dataset");
+    assert_eq!(dataset.numeric_column(0), Some(vec![31.5, 81.0]));
+}
