@@ -106,6 +106,33 @@ export type Document = {
   metadata: Metadata;
   settings: Settings;
   pages: Page[];
+  /** Tables imported from CSV or spreadsheet files, stored in the document. */
+  datasets?: Dataset[];
+};
+
+export type DataCell = number | string | null;
+
+export type DatasetColumn = {
+  header: string;
+  /** Formulas use the column as `<dataset name>_<key>`. */
+  key: string;
+  unit?: string;
+};
+
+export type DatasetSource = {
+  /** Relative to the document folder when possible. */
+  path: string;
+  kind: "csv" | "spreadsheet";
+  sheet?: string;
+  range?: string;
+  modified?: number;
+};
+
+export type Dataset = {
+  name: string;
+  source: DatasetSource;
+  columns: DatasetColumn[];
+  rows: DataCell[][];
 };
 
 export type DocumentEvalResult = {

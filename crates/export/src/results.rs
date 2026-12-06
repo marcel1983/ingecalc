@@ -26,9 +26,10 @@ pub(crate) fn evaluate_math_results(document: &Document) -> HashMap<String, Stri
         .map(|constant| (constant.name.clone(), constant.expression.clone()))
         .collect::<Vec<_>>();
 
-    math_eval::evaluate_document_with_constants_and_preferences(
+    math_eval::evaluate_document_with_data_and_preferences(
         &items,
         &constants,
+        &data_import::dataset_variables(&document.datasets),
         &math_eval::UnitPreferences::new(
             document.settings.units.clone(),
             document.settings.unit_overrides.clone(),

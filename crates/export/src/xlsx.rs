@@ -677,9 +677,10 @@ fn evaluate_regions(document: &Document) -> HashMap<String, EvalInfo> {
     );
 
     let mut evaluations = HashMap::new();
-    for evaluation in math_eval::evaluate_document_with_constants_and_preferences(
+    for evaluation in math_eval::evaluate_document_with_data_and_preferences(
         &items,
         &constants,
+        &data_import::dataset_variables(&document.datasets),
         &preferences,
     ) {
         let info = match evaluation.result {

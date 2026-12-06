@@ -28,6 +28,7 @@ valores, errores y datos de gráficos.
 
 | Crate | Responsabilidad |
 |---|---|
+| `data-import` | Lectura de CSV, XLSX, XLS y ODS como tablas guardadas en el documento y su conversión a variables. |
 | `doc-core` | Modelo del documento, páginas, regiones, ajustes y formato `ingecalc-json`. |
 | `doc-json` | Carga y guardado JSON; acepta `ingecalc-json` y el formato legado `mathdoc-json`. |
 | `math-ast` | Nodos del árbol matemático. |
