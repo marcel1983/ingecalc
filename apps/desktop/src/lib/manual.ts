@@ -362,8 +362,8 @@ const es: ManualContent = {
         },
         {
           type: "note",
-          title: "Limitación",
-          text: "Las unidades de los encabezados se guardan, pero los vectores de datos todavía no las aplican. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+          title: "Unidades de las columnas",
+          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con el sistema **Estructural** (el de los documentos nuevos) se muestran en kN·m; en **Métrico (SI)** aparecen en J. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
         },
         {
           type: "code",
@@ -915,8 +915,8 @@ const en: ManualContent = {
         },
         {
           type: "note",
-          title: "Limitation",
-          text: "Header units are stored, but data vectors do not apply them yet. Columns with text or empty cells are shown but not used in formulas."
+          title: "Column units",
+          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. The **Structural** system (used by new documents) shows them in kN·m; **Metric (SI)** shows J. Columns with text or empty cells are shown but not used in formulas."
         },
         {
           type: "code",

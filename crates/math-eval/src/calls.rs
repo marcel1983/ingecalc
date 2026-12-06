@@ -585,10 +585,12 @@ fn evaluate_for(args: &[Expr], environment: &mut Environment) -> Result<Value, E
     let mut values = Vec::new();
     for index in loop_values(&parts) {
         local.set(parts.variable.clone(), Value::Real(index as f64));
-        let value = evaluate_with(parts.body, &mut local)?;
-        values.push(value_as_real(&value)?);
+        values.push(evaluate_with(parts.body, &mut local)?);
     }
-    Ok(Value::Matrix(vec![values]))
+    if values.is_empty() {
+        return Ok(Value::Matrix(vec![Vec::new()]));
+    }
+    collect_matrix(vec![values])
 }
 
 fn evaluate_reduction(
@@ -632,12 +634,7 @@ fn evaluate_matrix_for(args: &[Expr], environment: &mut Environment) -> Result<V
         ));
     };
     let value = evaluate_with(&args[1], environment)?;
-    let Value::Matrix(rows) = value else {
-        return Err(EvalError::Domain(
-            "for over a matrix expects a matrix as its second argument".into(),
-        ));
-    };
-    let cells = rows.into_iter().flatten().collect::<Vec<_>>();
+    let cells = loop_elements(value, "for")?;
     if cells.len() > MAX_LOOP_ITERATIONS as usize {
         return Err(EvalError::InvalidLoop(format!(
             "the loop has more than {MAX_LOOP_ITERATIONS} iterations"
@@ -646,11 +643,10 @@ fn evaluate_matrix_for(args: &[Expr], environment: &mut Environment) -> Result<V
     let mut local = environment.clone();
     let mut values = Vec::with_capacity(cells.len());
     for cell in cells {
-        local.set(variable.clone(), Value::Real(cell));
-        let value = evaluate_with(&args[2], &mut local)?;
-        values.push(value_as_real(&value)?);
+        local.set(variable.clone(), cell);
+        values.push(evaluate_with(&args[2], &mut local)?);
     }
-    Ok(Value::Matrix(vec![values]))
+    collect_matrix(vec![values])
 }
 
 fn evaluate_matrix_reduction(
@@ -668,33 +664,26 @@ fn evaluate_matrix_reduction(
         )));
     };
     let value = evaluate_with(&args[1], environment)?;
-    let Value::Matrix(rows) = value else {
-        return Err(EvalError::Domain(format!(
-            "{name} over a matrix expects a matrix as its second argument"
-        )));
-    };
-    let cells = rows.into_iter().flatten().collect::<Vec<_>>();
+    let cells = loop_elements(value, name)?;
     if cells.len() > MAX_LOOP_ITERATIONS as usize {
         return Err(EvalError::InvalidLoop(format!(
             "the loop has more than {MAX_LOOP_ITERATIONS} iterations"
         )));
     }
     let mut local = environment.clone();
-    let mut accumulator = if product {
-        Value::Real(1.0)
-    } else {
-        Value::Real(0.0)
-    };
+    // Start from the first term, not from 0 or 1, so that a sum of
+    // quantities keeps its unit.
+    let mut accumulator: Option<Value> = None;
     for cell in cells {
-        local.set(variable.clone(), Value::Real(cell));
+        local.set(variable.clone(), cell);
         let value = evaluate_with(&args[2], &mut local)?;
-        accumulator = if product {
-            mul_values(accumulator, value)?
-        } else {
-            add_values(accumulator, value)?
-        };
+        accumulator = Some(match accumulator {
+            None => value,
+            Some(total) if product => mul_values(total, value)?,
+            Some(total) => add_values(total, value)?,
+        });
     }
-    Ok(accumulator)
+    Ok(accumulator.unwrap_or(Value::Real(if product { 1.0 } else { 0.0 })))
 }
 
 fn evaluate_while(args: &[Expr], environment: &mut Environment) -> Result<Value, EvalError> {
@@ -749,6 +738,14 @@ fn abs_value(value: Value) -> Value {
                 .map(|row| row.into_iter().map(f64::abs).collect())
                 .collect(),
         ),
+        Value::UnitMatrix(mut matrix) => {
+            for row in &mut matrix.rows {
+                for value in row {
+                    *value = value.abs();
+                }
+            }
+            Value::UnitMatrix(matrix)
+        }
         Value::Text(value) => Value::Text(value),
         Value::Function { name, params } => Value::Function { name, params },
     }
@@ -770,6 +767,9 @@ fn map_quantity<F: Fn(f64) -> f64>(value: Value, function: F) -> Result<Value, E
 }
 
 fn evaluate_builtin(name: &str, values: &[Value]) -> Result<Value, EvalError> {
+    if values.iter().any(|value| matches!(value, Value::UnitMatrix(_))) {
+        return unit_matrix_builtin(name, values);
+    }
     if let Some(result) = data_builtin(name, values) {
         return result;
     }

@@ -43,19 +43,26 @@ pub(crate) fn result_columns(document: &Document) -> Vec<ResultColumn> {
         let Ok(Expr::Assign { name, .. }) = math_parse::parse(text.trim()) else {
             continue;
         };
-        let Ok(Value::Matrix(rows)) = evaluation.result else {
-            continue;
+        let (rows, unit) = match evaluation.result {
+            Ok(Value::Matrix(rows)) => (rows, String::new()),
+            // Values with units are written in their display unit, which
+            // goes in the header as the importer expects: "M (kN·m)".
+            Ok(Value::UnitMatrix(matrix)) => {
+                let unit = format!(" ({})", matrix.unit.symbol);
+                (matrix.display_rows(), unit)
+            }
+            _ => continue,
         };
         let width = rows.first().map(Vec::len).unwrap_or(0);
         if rows.len() == 1 || width == 1 {
             columns.push(ResultColumn {
-                header: name,
+                header: format!("{name}{unit}"),
                 values: rows.into_iter().flatten().collect(),
             });
         } else {
             for column in 0..width {
                 columns.push(ResultColumn {
-                    header: format!("{name}[:,{}]", column + 1),
+                    header: format!("{name}[:,{}]{unit}", column + 1),
                     values: rows.iter().map(|row| row[column]).collect(),
                 });
             }
@@ -238,6 +245,7 @@ mod round_trip {
         .unwrap();
 
         let mut document = Document::default();
+        document.settings.units = "original".into();
         document.datasets.push(
             data_import::import_file(
                 &source,
@@ -252,7 +260,7 @@ mod round_trip {
         document.pages[0].regions = [
             "n := length(vigas_Luz)",
             "M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)",
-            "largas := find(x, vigas_Luz, x > 5)",
+            "largas := find(x, vigas_Luz, x > 5 m)",
         ]
         .iter()
         .enumerate()
@@ -282,6 +290,7 @@ mod round_trip {
         )
         .unwrap();
         assert_eq!(back.columns[0].key, "M");
+        assert_eq!(back.columns[0].unit.as_deref(), Some("kN·m"));
         assert_eq!(
             back.numeric_column(0),
             Some(vec![31.640625, 81.0, 54.263671875])

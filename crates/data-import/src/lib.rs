@@ -13,7 +13,7 @@
 
 use calamine::{open_workbook_auto, Data, Reader};
 use doc_core::{DataCell, Dataset, DatasetColumn, DatasetSource};
-use math_numeric::Value;
+use math_numeric::{UnitMatrix, Value};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use thiserror::Error;
@@ -155,11 +155,15 @@ pub fn dataset_variables(datasets: &[Dataset]) -> Vec<(String, Value)> {
         variables.push((dataset.name.clone(), Value::Matrix(rows)));
 
         for (index, values) in &numeric {
-            let column = values.iter().map(|value| vec![*value]).collect();
-            variables.push((
-                format!("{}_{}", dataset.name, dataset.columns[*index].key),
-                Value::Matrix(column),
-            ));
+            let column: Vec<Vec<f64>> = values.iter().map(|value| vec![*value]).collect();
+            let info = &dataset.columns[*index];
+            // A column with a known unit in its header ("Luz (m)") carries
+            // it into the calculations; unknown units keep plain numbers.
+            let value = match info.unit.as_deref().and_then(math_eval::parse_unit) {
+                Some(unit) => Value::UnitMatrix(UnitMatrix::from_display(column, unit)),
+                None => Value::Matrix(column),
+            };
+            variables.push((format!("{}_{}", dataset.name, info.key), value));
         }
     }
     variables
@@ -307,7 +311,8 @@ fn detect_delimiter(text: &str) -> u8 {
         .max_by_key(|(_, count)| *count)
         .filter(|(_, count)| *count > 0)
         .map(|(delimiter, _)| *delimiter)
-        .unwrap_or(b',')
+        // A single column: use `;` so that `4,5` reads as a decimal comma.
+        .unwrap_or(b';')
 }
 
 /// Parse a text cell into a number when it is one.
