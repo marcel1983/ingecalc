@@ -596,10 +596,10 @@ export default function App() {
     action();
   }, [pendingClose]);
 
-  const handleExport = async (format: "latex" | "odt" | "xlsx") => {
+  const handleExport = async (format: "latex" | "odt" | "xlsx" | "csv") => {
     try {
       const extension =
-        format === "latex" ? "tex" : format === "odt" ? "odt" : "xlsx";
+        format === "latex" ? "tex" : format === "odt" ? "odt" : format;
       const baseName = (doc.metadata.title || "document").replace(
         /[\\/:*?"<>|]/g,
         "_"
@@ -613,7 +613,9 @@ export default function App() {
                 ? "LaTeX"
                 : format === "odt"
                   ? "ODT"
-                  : "Excel",
+                  : format === "csv"
+                    ? "CSV"
+                    : "Excel",
             extensions: [extension]
           }
         ]
@@ -633,7 +635,9 @@ export default function App() {
         format,
         path: finalPath
       });
-      setStatus(`Exportado a ${format === "latex" ? "LaTeX" : format === "odt" ? "ODT" : "Excel"}`);
+      setStatus(
+        `Exportado a ${format === "latex" ? "LaTeX" : format === "odt" ? "ODT" : format === "csv" ? "CSV" : "Excel"}`
+      );
     } catch (error) {
       setStatus(`Error al exportar: ${String(error)}`);
     }
@@ -1648,6 +1652,12 @@ export default function App() {
                   title="Libro de Excel con fórmulas editables y vista formateada"
                 >
                   Exportar Excel
+                </button>
+                <button
+                  onClick={() => handleExport("csv")}
+                  title="Vectores y matrices calculados como columnas, con ; y coma decimal"
+                >
+                  Resultados CSV
                 </button>
               </RibbonGroup>
               <RibbonGroup label={t("groups.pdf")}>

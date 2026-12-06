@@ -374,7 +374,8 @@ const es: ManualContent = {
           items: [
             "Alias en español: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
             "`lookup`, `vlookup`, `interp` e `interp2` dan error fuera de la tabla: nunca extrapolan.",
-            "`line(...)` permite funciones de varios pasos con variables locales."
+            "`line(...)` permite funciones de varios pasos con variables locales.",
+            "**Exportar → Resultados CSV** guarda los vectores y matrices calculados como columnas, con `;` y coma decimal. El libro de Excel añade la hoja **Resultados** y una hoja por tabla importada."
           ]
         }
       ]
@@ -925,7 +926,8 @@ const en: ManualContent = {
           items: [
             "Spanish aliases: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
             "`lookup`, `vlookup`, `interp` and `interp2` fail outside the table: they never extrapolate.",
-            "`line(...)` gives multi-step functions with local variables."
+            "`line(...)` gives multi-step functions with local variables.",
+            "**Export → Resultados CSV** saves computed vectors and matrices as columns, with `;` and a decimal comma. The Excel workbook adds a **Resultados** sheet and one sheet per imported table."
           ]
         }
       ]

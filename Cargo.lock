@@ -1020,6 +1020,7 @@ dependencies = [
  "doc-core",
  "math-ast",
  "math-eval",
+ "math-numeric",
  "math-parse",
  "math-units",
  "serde",

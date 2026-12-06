@@ -685,6 +685,8 @@ fn export_document(document: Document, format: String, path: String) -> Result<(
             .and_then(|bytes| std::fs::write(&path, bytes).map_err(export::ExportError::from)),
         "xlsx" => export::export_xlsx(&document)
             .and_then(|bytes| std::fs::write(&path, bytes).map_err(export::ExportError::from)),
+        "csv" => export::export_results_csv(&document)
+            .and_then(|bytes| std::fs::write(&path, bytes).map_err(export::ExportError::from)),
         other => return Err(format!("unsupported export format: {other}")),
     };
 

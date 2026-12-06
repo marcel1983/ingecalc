@@ -386,7 +386,13 @@ que las regiones.
 - **LaTeX:** documento `.tex` con resultados calculados.
 - **ODT:** fórmulas como objetos Math embebidos, tablas, imágenes y encabezado/pie.
 - **Excel:** libro `.xlsx` con una hoja **Documento** formateada y una hoja
-  **Cálculos** con fórmulas reales editables.
+  **Cálculos** con fórmulas reales editables. Si el documento calcula vectores
+  o matrices, una hoja **Resultados** los pone en columnas, y cada tabla
+  importada se copia en una hoja **Datos <nombre>**.
+- **Resultados CSV:** los vectores y matrices definidos con `:=` como columnas
+  (una matriz `M` da `M[:,1]`, `M[:,2]`…), con separador `;`, coma decimal y
+  codificación UTF-8, como los abre Excel en español. Desde la CLI:
+  `ingecalc export calculo.smj csv resultados.csv`.
 - **PDF raster:** KaTeX + html2canvas + jsPDF; texto no seleccionable.
 - **PDF vectorial:** LaTeX/MiKTeX; requiere un motor externo.
 - **PNG/SVG:** gráficos 2D.
