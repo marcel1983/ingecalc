@@ -176,6 +176,12 @@ pub fn export_latex(document: &Document, output: &Path) -> Result<(), ExportErro
                             .expect("writing to a String cannot fail");
                     }
                 }
+                Region::Table(table) => {
+                    latex.push_str(&blocks_to_latex(&crate::table::table_region_blocks(
+                        document, table,
+                    )));
+                    latex.push('\n');
+                }
                 Region::Plot(plot) => {
                     let expressions = plot
                         .series

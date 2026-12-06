@@ -58,7 +58,27 @@ export type PlotRegion = {
   pinned?: boolean;
 };
 
-export type Region = MathRegion | TextRegion | ImageRegion | PlotRegion;
+/** Shows an imported dataset as a table on the page. */
+export type TableRegion = {
+  id: string;
+  type: "table";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Name of the dataset in `Document.datasets`. */
+  dataset: string;
+  /** Rows shown on the page and in exports. */
+  maxRows: number;
+  pinned?: boolean;
+};
+
+export type Region =
+  | MathRegion
+  | TextRegion
+  | ImageRegion
+  | PlotRegion
+  | TableRegion;
 
 export type Page = {
   id: string;

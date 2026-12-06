@@ -18,8 +18,12 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
     segunda fila; por ahora se guardan como información de la columna.
   - CLI: `ingecalc import-data documento.smj datos.csv --name vigas` y
     `ingecalc refresh-data documento.smj`.
-  - Escritorio: comandos `import_dataset`, `changed_datasets` y
-    `refresh_dataset` para la interfaz de importación.
+  - Escritorio: **Insertar → + Datos** abre un diálogo con vista previa y
+    nombres de variable; la tabla se inserta como una región nueva.
+  - La región de tabla avisa cuando el archivo de origen cambió, tiene un botón
+    **Actualizar** y un control de filas visibles.
+  - Las tablas se exportan a LaTeX, ODT, Excel y PDF.
+  - El autocompletado ofrece las tablas importadas y sus columnas numéricas.
 
 ### Changed
 

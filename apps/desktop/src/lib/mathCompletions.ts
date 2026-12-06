@@ -1,4 +1,5 @@
 import type { Document } from "../types/document";
+import { isNumericColumn } from "./dataTable";
 import { ENGINEERING_CONSTANTS } from "./engineeringConstants";
 
 export type MathCompletionKind =
@@ -255,6 +256,34 @@ export function buildMathCompletions(document: Document): MathCompletion[] {
       insert: completionLatex(constant.name)
     })
   );
+  const data: MathCompletion[] = (document.datasets ?? []).flatMap((dataset) => {
+    const columns = dataset.columns.flatMap((column, index) =>
+      isNumericColumn(dataset, index)
+        ? [
+            {
+              id: `data:${dataset.name}:${column.key}`,
+              name: `${dataset.name}_${column.key}`,
+              kind: "variable" as const,
+              description: `Columna «${column.header}» de ${dataset.name}${column.unit ? ` (${column.unit})` : ""}`,
+              insert: completionLatex(`${dataset.name}_${column.key}`)
+            }
+          ]
+        : []
+    );
+    if (columns.length === 0) {
+      return [];
+    }
+    return [
+      {
+        id: `data:${dataset.name}`,
+        name: dataset.name,
+        kind: "variable" as const,
+        description: `Tabla importada: ${dataset.rows.length} filas`,
+        insert: completionLatex(dataset.name)
+      },
+      ...columns
+    ];
+  });
   const operators: MathCompletion[] = OPERATORS.map((item) => ({
     id: `operator:${item.name}`,
     name: item.name,
@@ -268,6 +297,7 @@ export function buildMathCompletions(document: Document): MathCompletion[] {
     completions.set(item.id, item);
   }
   for (const item of [
+    ...data,
     ...functions,
     ...custom,
     ...constants,

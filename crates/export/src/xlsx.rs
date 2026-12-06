@@ -523,6 +523,11 @@ fn build_document_sheet(
                     );
                     sheet.merge(row, 2, 4);
                 }
+                Region::Table(table) => {
+                    for block in crate::table::table_region_blocks(document, table) {
+                        write_text_block(&mut sheet, block);
+                    }
+                }
                 Region::Plot(plot) => {
                     let row = sheet.add_row();
                     let expressions = plot
@@ -632,6 +637,7 @@ fn region_position(region: &Region) -> (f64, f64) {
         Region::Text(text) => (text.x, text.y),
         Region::Image(image) => (image.x, image.y),
         Region::Plot(plot) => (plot.x, plot.y),
+        Region::Table(table) => (table.x, table.y),
     }
 }
 

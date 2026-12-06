@@ -332,6 +332,41 @@ const es: ManualContent = {
       ]
     },
     {
+      id: "datos",
+      icon: "▦",
+      title: "Datos de CSV y Excel",
+      summary: "Tablas importadas de CSV, Excel u ODS y usadas en las fórmulas.",
+      keywords: ["datos", "csv", "excel", "xlsx", "ods", "tabla", "importar", "columna"],
+      blocks: [
+        {
+          type: "paragraph",
+          text: "**Insertar → + Datos** abre el diálogo de importación. Elige un archivo `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` u `.ods`, escribe el nombre que usarás en las fórmulas y revisa la vista previa antes de insertar la tabla."
+        },
+        {
+          type: "code",
+          title: "Uso en fórmulas (tabla vigas)",
+          text: "vigas                      matriz con las columnas numéricas\nvigas_Luz                  vector de la columna \"Luz (m)\"\nvigas_Carga[2]             segundo valor de la columna \"Carga (kN/m)\"\nn := length(vigas_Luz)\nM := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"
+        },
+        {
+          type: "list",
+          items: [
+            "La tabla se copia dentro del documento: sigue calculando aunque el archivo original se mueva o falte.",
+            "Si el archivo cambia, la tabla muestra **El archivo cambió**; pulsa **Actualizar** para leerlo de nuevo.",
+            "En hojas de cálculo puedes indicar la hoja y un rango como `B2:E40`; por defecto se usa la primera hoja.",
+            "En CSV se detecta el separador `,`, `;` o tabulador y la coma decimal de Excel en español.",
+            "El nombre de cada columna sale de su encabezado sin tildes ni espacios: `Luz libre (m)` da `vigas_LuzLibre`.",
+            "El autocompletado ofrece la tabla y sus columnas numéricas.",
+            "**Filas visibles** controla cuántas filas se muestran en la página y en las exportaciones."
+          ]
+        },
+        {
+          type: "note",
+          title: "Limitación",
+          text: "Las unidades de los encabezados se guardan, pero los vectores de datos todavía no las aplican. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+        }
+      ]
+    },
+    {
       id: "constantes",
       icon: "π",
       title: "Constantes",
@@ -831,6 +866,41 @@ const en: ManualContent = {
           type: "note",
           title: "Export",
           text: "Plots are recalculated when opened and can be exported as SVG or PNG. LaTeX and ODT export a note instead of the plot."
+        }
+      ]
+    },
+    {
+      id: "datos",
+      icon: "▦",
+      title: "CSV and Excel data",
+      summary: "Tables imported from CSV, Excel or ODS files and used in formulas.",
+      keywords: ["data", "csv", "excel", "xlsx", "ods", "table", "import", "column"],
+      blocks: [
+        {
+          type: "paragraph",
+          text: "**Insert → + Data** opens the import dialog. Choose a `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` or `.ods` file, type the name to use in formulas and check the preview before inserting the table."
+        },
+        {
+          type: "code",
+          title: "Use in formulas (table vigas)",
+          text: "vigas                      matrix with the numeric columns\nvigas_Luz                  vector of the \"Luz (m)\" column\nvigas_Carga[2]             second value of the \"Carga (kN/m)\" column\nn := length(vigas_Luz)\nM := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"
+        },
+        {
+          type: "list",
+          items: [
+            "The table is copied into the document, so it keeps calculating when the source file moves or is missing.",
+            "When the file changes, the table shows **The file changed**; press **Refresh** to read it again.",
+            "For spreadsheets you can give the sheet and a range such as `B2:E40`; the first sheet is used by default.",
+            "CSV files detect the `,`, `;` or tab separator and the decimal comma used by Spanish Excel.",
+            "Each column name comes from its header without accents or spaces: `Luz libre (m)` gives `vigas_LuzLibre`.",
+            "Autocompletion offers the table and its numeric columns.",
+            "**Visible rows** sets how many rows appear on the page and in exports."
+          ]
+        },
+        {
+          type: "note",
+          title: "Limitation",
+          text: "Header units are stored, but data vectors do not apply them yet. Columns with text or empty cells are shown but not used in formulas."
         }
       ]
     },

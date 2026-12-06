@@ -120,7 +120,8 @@
         { "$ref": "#/$defs/mathRegion" },
         { "$ref": "#/$defs/textRegion" },
         { "$ref": "#/$defs/imageRegion" },
-        { "$ref": "#/$defs/plotRegion" }
+        { "$ref": "#/$defs/plotRegion" },
+        { "$ref": "#/$defs/tableRegion" }
       ]
     },
     "regionBase": {
@@ -158,6 +159,20 @@
             "type": { "const": "text" },
             "html": { "type": "string" },
             "role": { "enum": ["header", "footer"] }
+          }
+        }
+      ]
+    },
+    "tableRegion": {
+      "allOf": [
+        { "$ref": "#/$defs/regionBase" },
+        {
+          "type": "object",
+          "required": ["type", "dataset"],
+          "properties": {
+            "type": { "const": "table" },
+            "dataset": { "type": "string" },
+            "maxRows": { "type": "integer", "minimum": 1 }
           }
         }
       ]
