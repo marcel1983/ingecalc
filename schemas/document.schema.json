@@ -13,9 +13,53 @@
     "pages": {
       "type": "array",
       "items": { "$ref": "#/$defs/page" }
+    },
+    "datasets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dataset" }
     }
   },
   "$defs": {
+    "dataset": {
+      "type": "object",
+      "required": ["name", "source", "columns", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "source": {
+          "type": "object",
+          "required": ["path", "kind"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string" },
+            "kind": { "enum": ["csv", "spreadsheet"] },
+            "sheet": { "type": "string" },
+            "range": { "type": "string" },
+            "modified": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["header", "key"],
+            "additionalProperties": false,
+            "properties": {
+              "header": { "type": "string" },
+              "key": { "type": "string", "pattern": "^[A-Za-z0-9]+$" },
+              "unit": { "type": "string" }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": ["number", "string", "null"] }
+          }
+        }
+      }
+    },
     "metadata": {
       "type": "object",
       "required": ["title", "author", "language"],

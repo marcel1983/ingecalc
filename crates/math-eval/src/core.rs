@@ -290,6 +290,20 @@ fn index_matrix(value: &Value, indices: &[usize]) -> Result<Value, EvalError> {
     };
     let (row_count, column_count) = matrix_shape(rows)?;
     match indices {
+        [index] if row_count == 1 || column_count == 1 => {
+            // A vector (one row or one column) is indexed element by element.
+            let length = row_count.max(column_count);
+            if *index == 0 || *index > length {
+                return Err(EvalError::IndexOutOfBounds(format!(
+                    "element {index} is outside 1..={length}"
+                )));
+            }
+            Ok(Value::Real(if column_count == 1 {
+                rows[index - 1][0]
+            } else {
+                rows[0][index - 1]
+            }))
+        }
         [row] => {
             if *row == 0 || *row > row_count {
                 return Err(EvalError::IndexOutOfBounds(format!(

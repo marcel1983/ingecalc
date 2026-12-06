@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 clap.workspace = true
 serde_json.workspace = true
+data-import = { path = "../../crates/data-import" }
 doc-core = { path = "../../crates/doc-core" }
 doc-json = { path = "../../crates/doc-json" }
 export = { path = "../../crates/export" }

@@ -1,0 +1,149 @@
+{
+  "format": "ingecalc-json",
+  "version": 1,
+  "metadata": {
+    "title": "Datos importados de CSV",
+    "author": "IngeCalc",
+    "language": "es"
+  },
+  "settings": {
+    "units": "metric",
+    "precision": 4,
+    "fractions": "auto",
+    "notation": "auto",
+    "trimZeros": true,
+    "page": {
+      "marginTop": 48.0,
+      "marginRight": 48.0,
+      "marginBottom": 48.0,
+      "marginLeft": 48.0,
+      "header": "",
+      "footer": "Página {page}"
+    }
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "width": 850.0,
+      "height": 1100.0,
+      "regions": [
+        {
+          "type": "text",
+          "id": "t0",
+          "x": 60.0,
+          "y": 44.0,
+          "w": 720.0,
+          "h": 36.0,
+          "html": "<p><strong>Datos importados de un CSV</strong></p>"
+        },
+        {
+          "type": "text",
+          "id": "t1",
+          "x": 60.0,
+          "y": 88.0,
+          "w": 720.0,
+          "h": 60.0,
+          "html": "<p>La tabla <code>vigas</code> viene de <code>datos/vigas.csv</code> (separador ; y coma decimal). Cada columna numérica es un vector: <code>vigas_Luz</code> y <code>vigas_Carga</code>. La columna de texto <code>Viga</code> se guarda pero aún no se usa en fórmulas.</p>"
+        },
+        {
+          "type": "math",
+          "id": "m2",
+          "x": 60.0,
+          "y": 156.0,
+          "w": 720.0,
+          "h": 56.0,
+          "source": "n := \\operatorname{length}(vigas_{Luz})",
+          "ascii": "n := length(vigas_Luz)"
+        },
+        {
+          "type": "math",
+          "id": "m3",
+          "x": 60.0,
+          "y": 220.0,
+          "w": 720.0,
+          "h": 56.0,
+          "source": "M := \\operatorname{for}(i, 1, n, vigas_{Carga}[i]\\cdot vigas_{Luz}[i]^2/8)",
+          "ascii": "M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"
+        },
+        {
+          "type": "math",
+          "id": "m4",
+          "x": 60.0,
+          "y": 284.0,
+          "w": 720.0,
+          "h": 56.0,
+          "source": "M[2]",
+          "ascii": "M[2]"
+        },
+        {
+          "type": "math",
+          "id": "m5",
+          "x": 60.0,
+          "y": 348.0,
+          "w": 720.0,
+          "h": 56.0,
+          "source": "L_{total} := \\sum_{v} vigas_{Luz}",
+          "ascii": "L_total := sum(v, vigas_Luz, v)"
+        },
+        {
+          "type": "math",
+          "id": "m6",
+          "x": 60.0,
+          "y": 412.0,
+          "w": 720.0,
+          "h": 56.0,
+          "source": "vigas[2,2]",
+          "ascii": "vigas[2,2]"
+        }
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "name": "vigas",
+      "source": {
+        "path": "datos/vigas.csv",
+        "kind": "csv",
+        "modified": 1796524361
+      },
+      "columns": [
+        {
+          "header": "Viga",
+          "key": "Viga"
+        },
+        {
+          "header": "Luz (m)",
+          "key": "Luz",
+          "unit": "m"
+        },
+        {
+          "header": "Carga (kN/m)",
+          "key": "Carga",
+          "unit": "kN/m"
+        }
+      ],
+      "rows": [
+        [
+          "V-101",
+          4.5,
+          12.5
+        ],
+        [
+          "V-102",
+          6.0,
+          18.0
+        ],
+        [
+          "V-103",
+          5.25,
+          15.75
+        ],
+        [
+          "V-104",
+          3.8,
+          9.4
+        ]
+      ]
+    }
+  ]
+}

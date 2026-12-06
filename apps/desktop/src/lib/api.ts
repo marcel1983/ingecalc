@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type {
+  Dataset,
   Document,
   DocumentEvalResult,
   EvalResponse
@@ -171,4 +172,43 @@ export async function exportDocument(
 
   await invoke("export_document", { document, format, path: finalPath });
   return true;
+}
+
+export type ImportDatasetRequest = {
+  /** CSV, TSV, XLSX, XLSM, XLS or ODS file. */
+  file: string;
+  /** Name used in formulas, for example `cargas`. */
+  name: string;
+  sheet?: string;
+  /** Cell range such as `A1:D20`. */
+  range?: string;
+  /** Path of the open document, to store the source path relative to it. */
+  documentPath?: string;
+};
+
+export type ImportDatasetResult = {
+  dataset: Dataset;
+  /** Columns with text or empty cells; not usable in formulas yet. */
+  nonNumericColumns: string[];
+};
+
+export async function importDataset(
+  request: ImportDatasetRequest
+): Promise<ImportDatasetResult> {
+  return invoke<ImportDatasetResult>("import_dataset", { request });
+}
+
+/** Names of the imported tables whose source file changed since import. */
+export async function changedDatasets(
+  document: Document,
+  documentPath?: string
+): Promise<string[]> {
+  return invoke<string[]>("changed_datasets", { document, documentPath });
+}
+
+export async function refreshDataset(
+  dataset: Dataset,
+  documentPath?: string
+): Promise<Dataset> {
+  return invoke<Dataset>("refresh_dataset", { dataset, documentPath });
 }

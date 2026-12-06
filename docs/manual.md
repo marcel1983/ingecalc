@@ -26,6 +26,7 @@ resolución de problemas.
 - [Cálculo simbólico](#cálculo-simbólico)
 - [Control de flujo](#control-de-flujo)
 - [Gráficos](#gráficos)
+- [Datos de CSV y Excel](#datos-de-csv-y-excel)
 - [Constantes](#constantes)
 - [Exportación](#exportación)
 - [Atajos](#atajos)
@@ -234,7 +235,9 @@ identity(3)
 solve([2,1;1,3],[1;2])
 ```
 
-La indexación es 1-based. También están disponibles `range`, `matrix`, `resize`,
+La indexación es 1-based. En un vector (una fila o una columna) un solo índice
+devuelve el elemento: `[10;20;30][2]` da `20`. En una matriz de varias filas y
+columnas, `A[i]` devuelve la fila `i`. También están disponibles `range`, `matrix`, `resize`,
 `reshape`, `flatten`, `size`, `row`, `col`, `augment`, `stack`, `minor`,
 `vminor`, `cofactor`, `dot`, `cross`, `norm`, `lu`, `qr`, `rank`, `rref` y
 `eigenvalues`.
@@ -280,6 +283,51 @@ Cada serie de una región `plot` puede ser:
 - implícita: `x^2+y^2-4`;
 - superficie 3D: `z=f(x,y)` con dominios X/Y, rotación y zoom;
 - con unidades: `x * 1 m` conserva la unidad en el eje Y.
+
+## Datos de CSV y Excel
+
+Un documento puede guardar tablas leídas de archivos `.csv`, `.tsv`, `.txt`,
+`.xlsx`, `.xlsm`, `.xls` y `.ods`. La tabla se copia dentro del `.smj`: el
+documento sigue calculando aunque el archivo original se mueva o falte, y se
+puede volver a leer cuando el archivo cambia.
+
+Por ahora la importación se hace desde la CLI:
+
+```bash
+ingecalc import-data calculo.smj datos/vigas.csv --name vigas
+ingecalc import-data calculo.smj cargas.xlsx --name cargas --sheet Cargas --range B2:E40
+ingecalc refresh-data calculo.smj
+```
+
+Con la tabla `vigas` de `examples/datos/vigas.csv`:
+
+| Viga | Luz (m) | Carga (kN/m) |
+|---|---:|---:|
+| V-101 | 4,50 | 12,5 |
+| V-102 | 6,00 | 18,0 |
+
+las fórmulas pueden usar:
+
+```text
+vigas                      matriz con las columnas numéricas
+vigas_Luz                  vector de la columna "Luz (m)"
+vigas_Carga[2]             segundo valor de la columna "Carga (kN/m)"
+n := length(vigas_Luz)
+M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)
+```
+
+- El nombre de la tabla lleva letras y números, empezando por una letra.
+- El nombre de cada columna sale de su encabezado sin tildes ni espacios:
+  `Luz libre (m)` da `vigas_LuzLibre`. Una columna sin encabezado se llama
+  `C1`, `C2`, …
+- La primera fila es el encabezado si solo tiene texto. Una segunda fila de
+  texto con unidades (`kN`, `m`) se toma como fila de unidades.
+- En CSV se detecta el separador `,`, `;` o tabulador. Con `;` o tabulador se
+  acepta la coma decimal (`12,5`) y el punto de miles (`1.234,5`).
+- En hojas de cálculo se usa la primera hoja salvo que se indique `--sheet`, y
+  se leen los valores calculados de las fórmulas tal como Excel los guardó.
+- Las columnas con texto o celdas vacías se guardan, pero todavía no están
+  disponibles en las fórmulas.
 
 ## Constantes
 
@@ -450,6 +498,8 @@ con `mathdoc-json` y los migra al formato actual al guardarlos.
 
 - Una sola definición por nombre; sin ámbitos anidados ni recursión.
 - Matrices numéricas `f64`; no admiten cantidades heterogéneas.
+- Las unidades de las columnas importadas se guardan, pero los vectores de
+  datos aún no las aplican.
 - Unidades propias lineales, sin offsets.
 - Racionales con enteros de 64 bits; complejos con funciones básicas.
 - El motor simbólico es acotado y no cubre todas las transformaciones de un CAS.

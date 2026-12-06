@@ -57,21 +57,26 @@ fn evaluate_document(document: Document) -> Vec<DocumentEvalResult> {
         &document.settings.fractions,
     );
 
-    math_eval::evaluate_document_with_constants_and_preferences(&items, &constants, &preferences)
-        .into_iter()
-        .map(|evaluation| match evaluation.result {
-            Ok(value) => DocumentEvalResult {
-                id: evaluation.id,
-                value: Some(value.display_with_format(&numbers)),
-                error: None,
-            },
-            Err(error) => DocumentEvalResult {
-                id: evaluation.id,
-                value: None,
-                error: Some(error.to_string()),
-            },
-        })
-        .collect()
+    math_eval::evaluate_document_with_data_and_preferences(
+        &items,
+        &constants,
+        &data_import::dataset_variables(&document.datasets),
+        &preferences,
+    )
+    .into_iter()
+    .map(|evaluation| match evaluation.result {
+        Ok(value) => DocumentEvalResult {
+            id: evaluation.id,
+            value: Some(value.display_with_format(&numbers)),
+            error: None,
+        },
+        Err(error) => DocumentEvalResult {
+            id: evaluation.id,
+            value: None,
+            error: Some(error.to_string()),
+        },
+    })
+    .collect()
 }
 
 #[derive(Debug, Deserialize)]
@@ -124,7 +129,10 @@ fn sample_surface(request: SurfaceRequest) -> SurfaceResult {
     };
 
     let items = document_math_items(&request.document);
-    let (_, environment) = math_eval::evaluate_document_with_environment(&items);
+    let (_, environment) = math_eval::evaluate_document_seeded(
+        &items,
+        &data_import::dataset_variables(&request.document.datasets),
+    );
     let mut local = environment;
     let mut grid = vec![vec![None; samples + 1]; samples + 1];
     let mut last_error = String::new();
@@ -228,7 +236,10 @@ fn sample_plot(request: PlotRequest) -> Vec<PlotSampleResult> {
 
     let samples = request.samples.clamp(2, 2000);
     let items = document_math_items(&request.document);
-    let (_, environment) = math_eval::evaluate_document_with_environment(&items);
+    let (_, environment) = math_eval::evaluate_document_seeded(
+        &items,
+        &data_import::dataset_variables(&request.document.datasets),
+    );
 
     request
         .series
@@ -596,6 +607,76 @@ fn save_document(path: String, document: Document) -> Result<(), String> {
     doc_json::save(&path, &document).map_err(|error| error.to_string())
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportDatasetRequest {
+    file: String,
+    name: String,
+    #[serde(default)]
+    sheet: Option<String>,
+    #[serde(default)]
+    range: Option<String>,
+    /// Path of the open document, to store the source path relative to it.
+    #[serde(default)]
+    document_path: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportDatasetResult {
+    dataset: doc_core::Dataset,
+    /// Headers of columns with text or empty cells; not usable in formulas yet.
+    non_numeric_columns: Vec<String>,
+}
+
+fn document_folder(document_path: Option<&str>) -> Option<PathBuf> {
+    document_path
+        .map(PathBuf::from)
+        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
+}
+
+#[tauri::command]
+fn import_dataset(request: ImportDatasetRequest) -> Result<ImportDatasetResult, String> {
+    let options = data_import::ImportOptions {
+        name: request.name,
+        sheet: request.sheet,
+        range: request.range,
+        header: data_import::HeaderMode::Auto,
+    };
+    let folder = document_folder(request.document_path.as_deref());
+    let dataset = data_import::import_file(
+        std::path::Path::new(&request.file),
+        &options,
+        folder.as_deref(),
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(ImportDatasetResult {
+        non_numeric_columns: data_import::non_numeric_columns(&dataset),
+        dataset,
+    })
+}
+
+/// Names of the imported tables whose source file changed since import.
+#[tauri::command]
+fn changed_datasets(document: Document, document_path: Option<String>) -> Vec<String> {
+    let folder = document_folder(document_path.as_deref());
+    document
+        .datasets
+        .iter()
+        .filter(|dataset| data_import::source_changed(dataset, folder.as_deref()))
+        .map(|dataset| dataset.name.clone())
+        .collect()
+}
+
+#[tauri::command]
+fn refresh_dataset(
+    dataset: doc_core::Dataset,
+    document_path: Option<String>,
+) -> Result<doc_core::Dataset, String> {
+    let folder = document_folder(document_path.as_deref());
+    data_import::refresh_dataset(&dataset, folder.as_deref()).map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 fn export_document(document: Document, format: String, path: String) -> Result<(), String> {
     let result = match format.to_ascii_lowercase().as_str() {
@@ -794,6 +875,9 @@ pub fn run() {
             load_document,
             save_document,
             export_document,
+            import_dataset,
+            changed_datasets,
+            refresh_dataset,
             save_pdf,
             save_binary,
             read_image,

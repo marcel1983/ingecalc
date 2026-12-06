@@ -236,3 +236,44 @@ fn reports_errors_for_invalid_operations() {
     assert!(evaluate_text("det([1,2;3,4;5,6])").is_err());
     assert!(evaluate_text("error(\"fallo\")").is_err());
 }
+
+#[test]
+fn imported_data_is_available_to_every_region() {
+    let data = vec![
+        (
+            "cargas".to_string(),
+            Value::Matrix(vec![vec![10.0, 4.0], vec![20.0, 5.0], vec![30.0, 6.0]]),
+        ),
+        (
+            "cargas_Carga".to_string(),
+            Value::Matrix(vec![vec![10.0], vec![20.0], vec![30.0]]),
+        ),
+    ];
+    let items = vec![
+        (
+            "total".to_string(),
+            "total := sum(v, cargas_Carga, v)".to_string(),
+        ),
+        ("use".to_string(), "total * 1 N".to_string()),
+        ("cell".to_string(), "cargas[2,2]".to_string()),
+        ("rows".to_string(), "size(cargas)".to_string()),
+        ("clash".to_string(), "cargas := 1".to_string()),
+    ];
+    let results = evaluate_document_with_constants_and_data(&items, &[], &data);
+    let text = |index: usize| results[index].result.as_ref().map(Value::display);
+    assert_eq!(text(1).unwrap(), "60 N");
+    assert_eq!(text(2).unwrap(), "5");
+    assert!(matches!(
+        &results[4].result,
+        Err(EvalError::DuplicateDefinition(name)) if name.contains("dato importado")
+    ));
+}
+
+#[test]
+fn single_index_on_vectors_returns_the_element() {
+    let value = |text: &str| evaluate_text(text).map(|value| value.display());
+    assert_eq!(value("[10;20;30][2]").unwrap(), "20");
+    assert_eq!(value("[10,20,30][3]").unwrap(), "30");
+    assert_eq!(value("[1,2;3,4][2]").unwrap(), "[3, 4]");
+    assert!(value("[10;20;30][4]").is_err());
+}

@@ -4,7 +4,28 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 
 ## [Unreleased]
 
-Sin cambios pendientes de publicar.
+### Added
+
+- **Importación de datos de CSV y Excel.** Un documento puede guardar tablas
+  leídas de archivos `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` y `.ods`.
+  - La tabla queda copiada dentro del `.smj`, así que el documento sigue
+    calculando aunque el archivo original se mueva o falte.
+  - Una tabla llamada `vigas` da la matriz `vigas` con sus columnas numéricas y
+    un vector por columna, como `vigas_Luz` o `vigas_Carga`.
+  - En CSV se detecta el separador (`,`, `;` o tabulador) y se acepta la coma
+    decimal con `;` o tabulador, como en los archivos de Excel en español.
+  - Se reconocen unidades en el encabezado (`Carga (kN/m)`, `Luz [m]`) o en una
+    segunda fila; por ahora se guardan como información de la columna.
+  - CLI: `ingecalc import-data documento.smj datos.csv --name vigas` y
+    `ingecalc refresh-data documento.smj`.
+  - Escritorio: comandos `import_dataset`, `changed_datasets` y
+    `refresh_dataset` para la interfaz de importación.
+
+### Changed
+
+- Un índice único sobre un vector (una fila o una columna) devuelve el
+  elemento: `[10;20;30][2] = 20`. En matrices de varias filas y columnas,
+  `A[i]` sigue devolviendo la fila `i`.
 
 ## [0.1.8] - 2026-11-20
 
