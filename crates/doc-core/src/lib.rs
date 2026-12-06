@@ -19,6 +19,79 @@ pub struct Document {
     pub metadata: Metadata,
     pub settings: Settings,
     pub pages: Vec<Page>,
+    /// Tables imported from CSV or spreadsheet files. A copy of the data is
+    /// kept in the document so it still evaluates without the source file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub datasets: Vec<Dataset>,
+}
+
+/// Table imported from an external file and stored inside the document.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Dataset {
+    /// Identifier used in formulas, e.g. `cargas`.
+    pub name: String,
+    pub source: DatasetSource,
+    pub columns: Vec<DatasetColumn>,
+    /// Data rows, without the header and unit rows.
+    pub rows: Vec<Vec<DataCell>>,
+}
+
+/// Where a dataset was read from, so it can be refreshed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatasetSource {
+    /// Path to the file, relative to the document folder when possible.
+    pub path: String,
+    /// `csv` or `spreadsheet`.
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<String>,
+    /// Cell range such as `A1:D20`; the whole used area when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range: Option<String>,
+    /// Last modification of the source file, in seconds since the Unix epoch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modified: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatasetColumn {
+    /// Header text as it appears in the source file.
+    pub header: String,
+    /// Identifier used in formulas: `<dataset>_<key>`.
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
+/// One cell of an imported table.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DataCell {
+    Number(f64),
+    Text(String),
+    Empty,
+}
+
+impl DataCell {
+    pub fn as_number(&self) -> Option<f64> {
+        match self {
+            Self::Number(value) => Some(*value),
+            _ => None,
+        }
+    }
+}
+
+impl Dataset {
+    /// Values of one column, or `None` when a cell is not a number.
+    pub fn numeric_column(&self, index: usize) -> Option<Vec<f64>> {
+        self.rows
+            .iter()
+            .map(|row| row.get(index).and_then(DataCell::as_number))
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -130,6 +203,35 @@ pub enum Region {
     Text(TextRegion),
     Image(ImageRegion),
     Plot(PlotRegion),
+    Table(TableRegion),
+}
+
+/// Shows an imported dataset as a table on the page.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableRegion {
+    pub id: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// Name of the dataset in `Document::datasets`.
+    pub dataset: String,
+    /// Rows shown on the page and in exports.
+    #[serde(default = "default_table_rows")]
+    pub max_rows: usize,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pinned: bool,
+}
+
+fn default_table_rows() -> usize {
+    10
+}
+
+impl Document {
+    pub fn dataset(&self, name: &str) -> Option<&Dataset> {
+        self.datasets.iter().find(|dataset| dataset.name == name)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -239,6 +341,7 @@ impl Region {
             Region::Text(region) => &region.id,
             Region::Image(region) => &region.id,
             Region::Plot(region) => &region.id,
+            Region::Table(region) => &region.id,
         }
     }
 }
@@ -251,6 +354,7 @@ impl Default for Document {
         Self {
             format: FORMAT_NAME.into(),
             version: FORMAT_VERSION,
+            datasets: Vec::new(),
             metadata: Metadata {
                 title: "Sin título".into(),
                 author: String::new(),
@@ -323,5 +427,35 @@ mod tests {
         assert_eq!(loaded.settings.notation, "scientific");
         assert_eq!(loaded.settings.precision, 6);
         assert!(!loaded.settings.trim_zeros);
+    }
+
+    #[test]
+    fn datasets_round_trip_and_stay_optional() {
+        let mut document = Document::default();
+        let json = serde_json::to_string(&document).expect("serialize document");
+        assert!(!json.contains("datasets"));
+
+        document.datasets.push(Dataset {
+            name: "cargas".into(),
+            source: DatasetSource {
+                path: "cargas.csv".into(),
+                kind: "csv".into(),
+                ..DatasetSource::default()
+            },
+            columns: vec![DatasetColumn {
+                header: "Carga [kN]".into(),
+                key: "Carga".into(),
+                unit: Some("kN".into()),
+            }],
+            rows: vec![
+                vec![DataCell::Number(12.5)],
+                vec![DataCell::Text("n/a".into())],
+                vec![DataCell::Empty],
+            ],
+        });
+        let json = serde_json::to_string(&document).expect("serialize document");
+        let loaded: Document = serde_json::from_str(&json).expect("deserialize document");
+        assert_eq!(loaded.datasets, document.datasets);
+        assert_eq!(loaded.datasets[0].numeric_column(0), None);
     }
 }

@@ -14,6 +14,7 @@ Colección de documentos `.smj` listos para abrir con **Abrir** en la aplicació
 | [`simbolico.smj`](simbolico.smj) | 1 | Simplificación, expansión, factorización, derivadas, integrales y resolución de ecuaciones | `simplify(x + 0 + x) = 2·x`, `diff(x³ + 2x, x) = 3x² + 2`, `integrate(x², x) = x³/3`, `integral(sin(x), 0, π) = 2`, `solve(x² − 5x + 6, x) = {2, 3}`, `polyroots([1,0,1]) = ±i` |
 | [`matrices-avanzadas.smj`](matrices-avanzadas.smj) | 1 | LU, QR, autovalores, rango, rangos, vectores, producto escalar/vectorial y norma | `eigenvalues([2,1;1,2]) = [1, 3]`, `rank([1,2;3,4]) = 2`, `range(1,5) = [1,2,3,4,5]`, `dot([1,2,3],[4,5,6]) = 32`, `cross([1,0,0],[0,1,0]) = [0,0,1]` |
 | [`graficos-3d.smj`](graficos-3d.smj) | 1 | Superficie 3D `z = sin(x)·cos(y)` y gráfico 2D con unidades en el eje Y | Superficie interactiva con rotación/zoom y serie `y = x·1 m` |
+| [`datos-csv.smj`](datos-csv.smj) | 1 | Tabla importada de [`datos/vigas.csv`](datos/vigas.csv) (separador `;` y coma decimal) y cálculo por fila | `length(vigas_Luz) = 4`, momentos `w·L²/8 = [31.64, 81, 54.26, 16.97]`, `sum(v, vigas_Luz, v) = 19.55`, `find(x, vigas_Luz, x > 5) = [2; 3]`, `interp(5, …) = 0.885` |
 | [`avanzado.smj`](avanzado.smj) | 4 | Documento integrador: cálculo simbólico y resolución, matrices avanzadas, gráficos 3D con unidades y control de flujo | Resumen de las cuatro áreas en un solo archivo |
 
 ## Abrir en la aplicación
@@ -33,7 +34,8 @@ for file in examples/fibonacci.smj examples/ecuaciones.smj examples/matrices.smj
             examples/unidades.smj examples/complejos.smj examples/graficos.smj \
             examples/control-flujo.smj \
             examples/simbolico.smj examples/matrices-avanzadas.smj \
-            examples/graficos-3d.smj examples/avanzado.smj; do
+            examples/graficos-3d.smj examples/avanzado.smj \
+            examples/datos-csv.smj; do
   cargo run -p ingecalc-cli -- validate "$file"
   cargo run -p ingecalc-cli -- eval-document "$file"
 done

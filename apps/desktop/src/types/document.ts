@@ -58,7 +58,27 @@ export type PlotRegion = {
   pinned?: boolean;
 };
 
-export type Region = MathRegion | TextRegion | ImageRegion | PlotRegion;
+/** Shows an imported dataset as a table on the page. */
+export type TableRegion = {
+  id: string;
+  type: "table";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Name of the dataset in `Document.datasets`. */
+  dataset: string;
+  /** Rows shown on the page and in exports. */
+  maxRows: number;
+  pinned?: boolean;
+};
+
+export type Region =
+  | MathRegion
+  | TextRegion
+  | ImageRegion
+  | PlotRegion
+  | TableRegion;
 
 export type Page = {
   id: string;
@@ -106,6 +126,33 @@ export type Document = {
   metadata: Metadata;
   settings: Settings;
   pages: Page[];
+  /** Tables imported from CSV or spreadsheet files, stored in the document. */
+  datasets?: Dataset[];
+};
+
+export type DataCell = number | string | null;
+
+export type DatasetColumn = {
+  header: string;
+  /** Formulas use the column as `<dataset name>_<key>`. */
+  key: string;
+  unit?: string;
+};
+
+export type DatasetSource = {
+  /** Relative to the document folder when possible. */
+  path: string;
+  kind: "csv" | "spreadsheet";
+  sheet?: string;
+  range?: string;
+  modified?: number;
+};
+
+export type Dataset = {
+  name: string;
+  source: DatasetSource;
+  columns: DatasetColumn[];
+  rows: DataCell[][];
 };
 
 export type DocumentEvalResult = {

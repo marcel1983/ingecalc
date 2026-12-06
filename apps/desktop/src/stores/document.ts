@@ -10,6 +10,7 @@ import {
   resolveVerticalOverlaps
 } from "../lib/layout";
 import type {
+  Dataset,
   Document,
   ImageRegion,
   MathRegion,
@@ -17,6 +18,7 @@ import type {
   PageSetup,
   PlotRegion,
   Region,
+  TableRegion,
   TextRegion
 } from "../types/document";
 
@@ -106,6 +108,15 @@ type Store = {
   dirty: boolean;
   recalcToken: number;
   mathResults: Record<string, MathResult>;
+  /** Path of the open document, when it was opened or saved from disk. */
+  docPath: string | null;
+  /** Names of datasets whose source file changed since they were read. */
+  changedDatasets: string[];
+  setDocPath: (path: string | null) => void;
+  setChangedDatasets: (names: string[]) => void;
+  /** Add a dataset, or replace the one with the same name. */
+  upsertDataset: (dataset: Dataset) => void;
+  addTableRegion: (datasetName: string) => void;
   setDoc: (doc: Document) => void;
   newDoc: () => void;
   addMathRegion: () => void;
@@ -434,6 +445,59 @@ export const useDocumentStore = create<Store>((set, get) => {
     dirty: false,
     recalcToken: 0,
     mathResults: {},
+    docPath: null,
+    changedDatasets: [],
+
+    setDocPath: (path) => set({ docPath: path }),
+
+    setChangedDatasets: (names) => set({ changedDatasets: names }),
+
+    upsertDataset: (dataset) => {
+      mutate(null, (draft) => {
+        const datasets = draft.doc.datasets ?? (draft.doc.datasets = []);
+        const index = datasets.findIndex((item) => item.name === dataset.name);
+        if (index >= 0) {
+          datasets[index] = dataset;
+        } else {
+          datasets.push(dataset);
+        }
+      });
+      set((state) => ({
+        changedDatasets: state.changedDatasets.filter(
+          (name) => name !== dataset.name
+        ),
+        recalcToken: state.recalcToken + 1
+      }));
+    },
+
+    addTableRegion: (datasetName) =>
+      mutate(null, (draft) => {
+        const page = draft.doc.pages[draft.doc.pages.length - 1];
+        if (!page) {
+          return;
+        }
+        const setup = draft.doc.settings.page;
+        const w = Math.min(
+          560,
+          page.width - setup.marginLeft - setup.marginRight
+        );
+        const h = Math.min(
+          280,
+          page.height - setup.marginTop - setup.marginBottom
+        );
+        const region: TableRegion = {
+          id: id(),
+          type: "table",
+          x: setup.marginLeft,
+          y: nextY(page, h, setup),
+          w,
+          h,
+          dataset: datasetName,
+          maxRows: 10
+        };
+        page.regions.push(region);
+        draft.selectedIds = [region.id];
+      }),
 
     setDoc: (doc) =>
       set({
@@ -452,11 +516,14 @@ export const useDocumentStore = create<Store>((set, get) => {
         historyAt: 0,
         transactionKey: null,
         dirty: false,
-        mathResults: {}
+        mathResults: {},
+        changedDatasets: []
       }),
 
     newDoc: () =>
       set({
+        docPath: null,
+        changedDatasets: [],
         doc: newDocument(),
         selectedIds: [],
         past: [],

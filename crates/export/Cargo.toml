@@ -6,9 +6,11 @@ license.workspace = true
 
 [dependencies]
 base64 = "0.22"
+data-import = { path = "../data-import" }
 doc-core = { path = "../doc-core" }
 math-ast = { path = "../math-ast" }
 math-eval = { path = "../math-eval" }
+math-numeric = { path = "../math-numeric" }
 math-parse = { path = "../math-parse" }
 math-units = { path = "../math-units" }
 serde.workspace = true
