@@ -299,11 +299,12 @@ fn index_matrix(value: &Value, indices: &[usize]) -> Result<Value, EvalError> {
                     "element {index} is outside 1..={length}"
                 )));
             }
-            Ok(Value::Real(if column_count == 1 {
+            let element = if column_count == 1 {
                 rows[index - 1][0]
             } else {
                 rows[0][index - 1]
-            }))
+            };
+            present(element, "índice", *index).map(Value::Real)
         }
         [row] => {
             if *row == 0 || *row > row_count {
@@ -319,7 +320,7 @@ fn index_matrix(value: &Value, indices: &[usize]) -> Result<Value, EvalError> {
                     "({row}, {column}) is outside {row_count}x{column_count}"
                 )));
             }
-            Ok(Value::Real(rows[row - 1][column - 1]))
+            present(rows[row - 1][column - 1], "índice", *row).map(Value::Real)
         }
         _ => Err(EvalError::Domain(
             "matrix indexing accepts one or two indices".into(),

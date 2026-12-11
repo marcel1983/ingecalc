@@ -69,20 +69,20 @@ fn data_builtin(name: &str, values: &[Value]) -> Option<Result<Value, EvalError>
     let lower = name.to_ascii_lowercase();
     let result = match (lower.as_str(), values) {
         ("max" | "maximo", [Value::Matrix(matrix)]) => {
-            data_vector(matrix, "max").map(|v| real(v.iter().copied().fold(f64::MIN, f64::max)))
+            present_values(matrix, "max").map(|v| real(v.iter().copied().fold(f64::MIN, f64::max)))
         }
         ("min" | "minimo", [Value::Matrix(matrix)]) => {
-            data_vector(matrix, "min").map(|v| real(v.iter().copied().fold(f64::MAX, f64::min)))
+            present_values(matrix, "min").map(|v| real(v.iter().copied().fold(f64::MAX, f64::min)))
         }
         ("promedio", [Value::Matrix(matrix)]) => matrix_mean(matrix).map(real),
         ("median" | "mediana", [Value::Matrix(matrix)]) => {
-            data_vector(matrix, "median").map(|v| real(median(v)))
+            present_values(matrix, "median").map(|v| real(median(v)))
         }
         ("stdev" | "desvest", [Value::Matrix(matrix)]) => {
-            data_vector(matrix, "stdev").and_then(|v| sample_variance(&v).map(|var| real(var.sqrt())))
+            present_values(matrix, "stdev").and_then(|v| sample_variance(&v).map(|var| real(var.sqrt())))
         }
         ("var", [Value::Matrix(matrix)]) => {
-            data_vector(matrix, "var").and_then(|v| sample_variance(&v).map(real))
+            present_values(matrix, "var").and_then(|v| sample_variance(&v).map(real))
         }
         ("cumsum" | "sumaacumulada", [Value::Matrix(matrix)]) => {
             data_vector(matrix, "cumsum").map(|v| {
@@ -90,6 +90,10 @@ fn data_builtin(name: &str, values: &[Value]) -> Option<Result<Value, EvalError>
                 column_vector(
                     v.into_iter()
                         .map(|value| {
+                            // Missing data stays missing; the total goes on.
+                            if value.is_nan() {
+                                return value;
+                            }
                             total += value;
                             total
                         })
@@ -136,6 +140,30 @@ fn data_vector(matrix: &[Vec<f64>], name: &str) -> Result<Vec<f64>, EvalError> {
     Ok(matrix.iter().flatten().copied().collect())
 }
 
+/// Elements of a vector without the missing data (`NaN`, empty cells of an
+/// imported table), as spreadsheets skip empty cells in statistics.
+fn present_values(matrix: &[Vec<f64>], name: &str) -> Result<Vec<f64>, EvalError> {
+    let values: Vec<f64> = data_vector(matrix, name)?
+        .into_iter()
+        .filter(|value| !value.is_nan())
+        .collect();
+    if values.is_empty() {
+        return Err(EvalError::Domain(format!("{name}: el vector no tiene datos")));
+    }
+    Ok(values)
+}
+
+/// A value taken from a table must be there: an empty cell is an error.
+fn present(value: f64, name: &str, position: usize) -> Result<f64, EvalError> {
+    if value.is_nan() {
+        Err(EvalError::Domain(format!(
+            "{name}: la fila {position} no tiene dato (celda vacía)"
+        )))
+    } else {
+        Ok(value)
+    }
+}
+
 fn median(mut values: Vec<f64>) -> f64 {
     values.sort_by(f64::total_cmp);
     let middle = values.len() / 2;
@@ -162,12 +190,13 @@ fn pick(matrix: &[Vec<f64>], indices: &[Vec<f64>]) -> Result<Value, EvalError> {
         .into_iter()
         .map(|index| {
             let position = index_value(&Value::Real(index))?;
-            values.get(position - 1).copied().ok_or_else(|| {
+            let value = values.get(position - 1).copied().ok_or_else(|| {
                 EvalError::IndexOutOfBounds(format!(
                     "element {position} is outside 1..={}",
                     values.len()
                 ))
-            })
+            })?;
+            present(value, "pick", position)
         })
         .collect::<Result<Vec<_>, _>>()?;
     Ok(column_vector(picked))
@@ -185,10 +214,11 @@ fn lookup(key: &Value, keys: &[Vec<f64>], results: &[Vec<f64>]) -> Result<Value,
             results.len()
         )));
     }
-    keys.iter()
+    let position = keys
+        .iter()
         .position(|candidate| same_number(*candidate, key))
-        .map(|position| real(results[position]))
-        .ok_or_else(|| EvalError::Domain(format!("lookup: the value {key} is not in the table")))
+        .ok_or_else(|| EvalError::Domain(format!("lookup: the value {key} is not in the table")))?;
+    present(results[position], "lookup", position + 1).map(real)
 }
 
 /// Like Excel's VLOOKUP with an exact match: finds `key` in the first column
@@ -202,11 +232,13 @@ fn vlookup(key: &Value, table: &[Vec<f64>], column: &Value) -> Result<Value, Eva
             "vlookup: column {column} is outside 1..={columns}"
         )));
     }
-    table
+    let row = table
         .iter()
-        .find(|row| same_number(row[0], key))
-        .map(|row| real(row[column - 1]))
-        .ok_or_else(|| EvalError::Domain(format!("vlookup: the value {key} is not in the first column")))
+        .position(|row| same_number(row[0], key))
+        .ok_or_else(|| {
+            EvalError::Domain(format!("vlookup: the value {key} is not in the first column"))
+        })?;
+    present(table[row][column - 1], "vlookup", row + 1).map(real)
 }
 
 fn same_number(left: f64, right: f64) -> bool {
@@ -224,6 +256,15 @@ fn interpolate(x: &Value, xs: &[Vec<f64>], ys: &[Vec<f64>]) -> Result<Value, Eva
             xs.len(),
             ys.len()
         )));
+    }
+    // Points with missing data (an empty cell in either column) are left out.
+    let (xs, ys): (Vec<f64>, Vec<f64>) = xs
+        .into_iter()
+        .zip(ys)
+        .filter(|(x, y)| !x.is_nan() && !y.is_nan())
+        .unzip();
+    if xs.is_empty() {
+        return Err(EvalError::Domain("interp: la tabla no tiene datos".into()));
     }
     let (lower, weight) = bracket(x, &xs, "interp")?;
     Ok(real(if weight == 0.0 {

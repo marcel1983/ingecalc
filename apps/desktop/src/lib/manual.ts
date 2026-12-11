@@ -363,7 +363,7 @@ const es: ManualContent = {
         {
           type: "note",
           title: "Unidades de las columnas",
-          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con el sistema **Estructural** (el de los documentos nuevos) se muestran en kN·m; en **Métrico (SI)** aparecen en J. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con el sistema **Estructural** (el de los documentos nuevos) se muestran en kN·m; en **Métrico (SI)** aparecen en J. Las columnas con texto se muestran pero no se usan en fórmulas. Una celda vacía en una columna de números es un dato que falta (`NaN`): `sum`, `mean`, `max`, `min`, `median`, `stdev`, `count` e `interp` la omiten, como Excel, y `vigas_Carga[3]` o `lookup` avisan si piden ese dato."
         },
         {
           type: "code",
@@ -916,7 +916,7 @@ const en: ManualContent = {
         {
           type: "note",
           title: "Column units",
-          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. The **Structural** system (used by new documents) shows them in kN·m; **Metric (SI)** shows J. Columns with text or empty cells are shown but not used in formulas."
+          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. The **Structural** system (used by new documents) shows them in kN·m; **Metric (SI)** shows J. Columns with text are shown but not used in formulas. An empty cell in a column of numbers is missing data (`NaN`): `sum`, `mean`, `max`, `min`, `median`, `stdev`, `count` and `interp` skip it, as Excel does, and `vigas_Carga[3]` or `lookup` report it when they ask for that value."
         },
         {
           type: "code",

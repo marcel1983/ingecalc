@@ -30,10 +30,15 @@ export type TablePreview = {
   totalRows: number;
 };
 
+/**
+ * A column of numbers, which may have empty cells (missing data). It matches
+ * `numeric_column_with_gaps` in Rust: any text makes the column non-numeric.
+ */
 export function isNumericColumn(dataset: Dataset, index: number): boolean {
+  const cells = dataset.rows.map((row) => row[index]);
   return (
-    dataset.rows.length > 0 &&
-    dataset.rows.every((row) => typeof row[index] === "number")
+    cells.some((cell) => typeof cell === "number") &&
+    cells.every((cell) => typeof cell === "number" || cell === null || cell === undefined)
   );
 }
 

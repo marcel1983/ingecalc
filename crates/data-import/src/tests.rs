@@ -207,3 +207,76 @@ fn single_column_reads_decimal_comma() {
     let dataset = build_dataset("res", rows, HeaderMode::Auto).expect("dataset");
     assert_eq!(dataset.numeric_column(0), Some(vec![31.5, 81.0]));
 }
+
+#[test]
+fn semicolon_csv_reads_thousands_with_dots() {
+    let rows = read_csv(
+        b"Viga;Peso;Luz;Coef;Mixta\nV1;1.500;5.2;0.125;1.250\nV2;12.000;6;0.250;2,5\nV3;800;4.5;1;3\n",
+    )
+    .expect("csv");
+    let column = |index: usize| {
+        rows[1..]
+            .iter()
+            .map(|row| row[index].clone())
+            .collect::<Vec<_>>()
+    };
+    let numbers = |values: &[f64]| {
+        values
+            .iter()
+            .map(|&v| DataCell::Number(v))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        column(1),
+        numbers(&[1500.0, 12000.0, 800.0]),
+        "groups of three"
+    );
+    assert_eq!(column(2), numbers(&[5.2, 6.0, 4.5]), "a decimal dot stays");
+    assert_eq!(column(3), numbers(&[0.125, 0.25, 1.0]), "0.125 is not 125");
+    assert_eq!(
+        column(4),
+        numbers(&[1250.0, 2.5, 3.0]),
+        "decimal comma in the column"
+    );
+}
+
+#[test]
+fn comma_csv_keeps_the_decimal_dot() {
+    let rows = read_csv(b"Peso,Luz\n1.500,5.2\n").expect("csv");
+    assert_eq!(rows[1], [DataCell::Number(1.5), DataCell::Number(5.2)]);
+}
+
+#[test]
+fn empty_cells_are_missing_data() {
+    let rows =
+        read_csv(b"Viga;Luz (m);Carga (kN/m);Nota\nV1;5;12;ok\nV2;6;;\nV3;;8;x\n").expect("csv");
+    let dataset = build_dataset("vigas", rows, HeaderMode::Auto).expect("dataset");
+    assert_eq!(non_numeric_columns(&dataset), ["Viga", "Nota"]);
+    let carga = dataset.numeric_column_with_gaps(2).expect("numeric");
+    assert_eq!(carga[0], 12.0);
+    assert!(carga[1].is_nan());
+
+    let variables = dataset_variables(&[dataset]);
+    let names: Vec<_> = variables.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["vigas", "vigas_Luz", "vigas_Carga"]);
+}
+
+#[test]
+fn ambiguous_single_letter_units_are_ignored() {
+    let rows = read_csv(b"Peso (T);Temp (C);Carga (N);Masa (t)\n1;20;3;4\n").expect("csv");
+    let dataset = build_dataset("datos", rows, HeaderMode::Auto).expect("dataset");
+    let keys: Vec<_> = dataset.columns.iter().map(|c| c.key.as_str()).collect();
+    assert_eq!(keys, ["Peso", "Temp", "Carga", "Masa"]);
+    let units: Vec<_> = dataset.columns.iter().map(|c| c.unit.as_deref()).collect();
+    assert_eq!(units, [None, None, Some("N"), Some("t")]);
+
+    // Documents saved before keep the stored unit but use plain numbers.
+    let mut stored = dataset.clone();
+    stored.columns[0].unit = Some("T".into());
+    let variables = dataset_variables(&[stored]);
+    let peso = variables
+        .iter()
+        .find(|(name, _)| name == "datos_Peso")
+        .expect("peso");
+    assert!(matches!(peso.1, Value::Matrix(_)));
+}

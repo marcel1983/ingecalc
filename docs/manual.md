@@ -340,11 +340,18 @@ M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)
 - La primera fila es el encabezado si solo tiene texto. Una segunda fila de
   texto con unidades (`kN`, `m`) se toma como fila de unidades.
 - En CSV se detecta el separador `,`, `;` o tabulador. Con `;` o tabulador se
-  acepta la coma decimal (`12,5`) y el punto de miles (`1.234,5`).
+  acepta la coma decimal (`12,5`) y el punto de miles (`1.234,5`, y también
+  `1.500` cuando la columna tiene comas decimales o todos sus números con punto
+  van en grupos de tres; `5.2` o `0.125` siguen siendo decimales).
 - En hojas de cálculo se usa la primera hoja salvo que se indique `--sheet`, y
   se leen los valores calculados de las fórmulas tal como Excel los guardó.
-- Las columnas con texto o celdas vacías se guardan, pero todavía no están
-  disponibles en las fórmulas.
+- Las columnas con texto se guardan, pero todavía no están disponibles en las
+  fórmulas. Una celda vacía en una columna de números es un dato que falta
+  (`NaN`): `sum`, `mean`, `max`, `min`, `median`, `stdev`, `count` e `interp`
+  la omiten, como Excel; un índice o `lookup` que pida ese dato da un error.
+- `(T)` y `(C)` en un encabezado no se toman como unidades (serían tesla y
+  culombio, cuando suelen ser toneladas y grados Celsius); escribe `(t)`,
+  `(tf)` o `(degC)` para que la columna lleve unidad.
 
 #### Unidades de las columnas
 

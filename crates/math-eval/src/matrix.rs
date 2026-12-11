@@ -369,12 +369,23 @@ fn matrix_cofactor(matrix: &[Vec<f64>], row: usize, column: usize) -> Result<f64
     })
 }
 
+/// Sum of the elements. Missing data (`NaN`, an empty cell of an imported
+/// table) is skipped, as spreadsheets do.
 fn matrix_sum(matrix: &[Vec<f64>]) -> Result<f64, EvalError> {
     matrix_shape(matrix)?;
-    Ok(matrix.iter().flatten().copied().sum::<f64>())
+    Ok(matrix
+        .iter()
+        .flatten()
+        .filter(|value| !value.is_nan())
+        .sum::<f64>())
 }
 
+/// Mean of the elements that have data.
 fn matrix_mean(matrix: &[Vec<f64>]) -> Result<f64, EvalError> {
-    let (rows, columns) = matrix_shape(matrix)?;
-    Ok(matrix_sum(matrix)? / (rows.saturating_mul(columns)) as f64)
+    matrix_shape(matrix)?;
+    let count = matrix.iter().flatten().filter(|value| !value.is_nan()).count();
+    if count == 0 {
+        return Err(EvalError::Domain("mean: el vector no tiene datos".into()));
+    }
+    Ok(matrix_sum(matrix)? / count as f64)
 }

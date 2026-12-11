@@ -39,6 +39,24 @@ describe("data tables", () => {
     expect(tablePreview(vigas, 10).rows[2][2]).toBe("0.3");
   });
 
+  it("keeps columns of numbers with empty cells usable in formulas", () => {
+    const gaps: Dataset = {
+      ...vigas,
+      rows: [
+        ["V-101", 4.5, 12.5],
+        ["V-102", 6, null],
+        [null, null, null]
+      ]
+    };
+    expect(tablePreview(gaps, 10).columns.map((column) => column.variable)).toEqual([
+      null,
+      "vigas_Luz",
+      "vigas_Carga"
+    ]);
+    const empty: Dataset = { ...vigas, rows: [["V-101", null, 1]] };
+    expect(tablePreview(empty, 10).columns[1].variable).toBeNull();
+  });
+
   it("suggests valid, unique names from file names", () => {
     expect(suggestDatasetName("C:\\obra\\Cargas de vigas.xlsx")).toBe("cargasDeVigas");
     expect(suggestDatasetName("/tmp/2024 sección.csv")).toBe("datos2024Seccion");
