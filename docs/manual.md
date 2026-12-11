@@ -26,6 +26,7 @@ resolución de problemas.
 - [Cálculo simbólico](#cálculo-simbólico)
 - [Control de flujo](#control-de-flujo)
 - [Gráficos](#gráficos)
+- [Datos de CSV y Excel](#datos-de-csv-y-excel)
 - [Constantes](#constantes)
 - [Exportación](#exportación)
 - [Atajos](#atajos)
@@ -209,10 +210,19 @@ T := 20"°C" + 5"K"
 ```
 
 - Se admiten unidades SI, imperiales y localizadas.
+- Las unidades SI de uso técnico aceptan prefijos de `p` a `G`: `kN`, `MN`,
+  `kPa`, `MPa`, `GPa`, `kN·m` (también `kNm`), `kJ`, `kW`, `mA`, `µs` (o `us`),
+  `nm`, `dm`… También están la tonelada `t` y la tonelada fuerza `tf`.
 - La suma y la resta convierten a la unidad de la izquierda.
 - La multiplicación y la división combinan dimensiones.
 - **Página → Unidades…** permite elegir el sistema de resultados, personalizar
   magnitudes o conservar las unidades originales.
+- El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas
+  lineales en kN/m, presiones en kPa y pesos específicos en kN/m³. Si un
+  resultado ya está en una unidad estructural habitual (`N`, `tf`, `MPa`,
+  `N/mm²`, `kN/m²`, `mm`, `cm⁴`…) se respeta: una tensión en MPa sigue en MPa.
+  En **Métrico (SI)** el mismo momento aparece en J. Los documentos nuevos
+  empiezan en **Estructural**; los existentes conservan su sistema.
 - Las unidades propias deben ser lineales:
 
 ```text
@@ -234,7 +244,9 @@ identity(3)
 solve([2,1;1,3],[1;2])
 ```
 
-La indexación es 1-based. También están disponibles `range`, `matrix`, `resize`,
+La indexación es 1-based. En un vector (una fila o una columna) un solo índice
+devuelve el elemento: `[10;20;30][2]` da `20`. En una matriz de varias filas y
+columnas, `A[i]` devuelve la fila `i`. También están disponibles `range`, `matrix`, `resize`,
 `reshape`, `flatten`, `size`, `row`, `col`, `augment`, `stack`, `minor`,
 `vminor`, `cofactor`, `dot`, `cross`, `norm`, `lu`, `qr`, `rank`, `rref` y
 `eigenvalues`.
@@ -281,6 +293,128 @@ Cada serie de una región `plot` puede ser:
 - superficie 3D: `z=f(x,y)` con dominios X/Y, rotación y zoom;
 - con unidades: `x * 1 m` conserva la unidad en el eje Y.
 
+## Datos de CSV y Excel
+
+Un documento puede guardar tablas leídas de archivos `.csv`, `.tsv`, `.txt`,
+`.xlsx`, `.xlsm`, `.xls` y `.ods`. La tabla se copia dentro del `.smj`: el
+documento sigue calculando aunque el archivo original se mueva o falte, y se
+puede volver a leer cuando el archivo cambia.
+
+En la aplicación, **Insertar → + Datos** abre el diálogo de importación:
+eliges el archivo, el nombre de la tabla y, en hojas de cálculo, la hoja y el
+rango. La vista previa muestra los nombres de variable de cada columna antes de
+insertar la tabla en la página. Si el archivo cambia, la tabla muestra **El
+archivo cambió** y el botón **Actualizar** lo vuelve a leer. **Filas visibles**
+controla cuántas filas aparecen en la página y en las exportaciones (LaTeX,
+ODT, Excel y PDF).
+
+También se puede importar desde la CLI:
+
+```bash
+ingecalc import-data calculo.smj datos/vigas.csv --name vigas
+ingecalc import-data calculo.smj cargas.xlsx --name cargas --sheet Cargas --range B2:E40
+ingecalc refresh-data calculo.smj
+```
+
+Con la tabla `vigas` de `examples/datos/vigas.csv`:
+
+| Viga | Luz (m) | Carga (kN/m) |
+|---|---:|---:|
+| V-101 | 4,50 | 12,5 |
+| V-102 | 6,00 | 18,0 |
+
+las fórmulas pueden usar:
+
+```text
+vigas                      matriz con las columnas numéricas
+vigas_Luz                  vector de la columna "Luz (m)"
+vigas_Carga[2]             segundo valor de la columna "Carga (kN/m)"
+n := length(vigas_Luz)
+M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)
+```
+
+- El nombre de la tabla lleva letras y números, empezando por una letra.
+- El nombre de cada columna sale de su encabezado sin tildes ni espacios:
+  `Luz libre (m)` da `vigas_LuzLibre`. Una columna sin encabezado se llama
+  `C1`, `C2`, …
+- La primera fila es el encabezado si solo tiene texto. Una segunda fila de
+  texto con unidades (`kN`, `m`) se toma como fila de unidades.
+- En CSV se detecta el separador `,`, `;` o tabulador. Con `;` o tabulador se
+  acepta la coma decimal (`12,5`) y el punto de miles (`1.234,5`).
+- En hojas de cálculo se usa la primera hoja salvo que se indique `--sheet`, y
+  se leen los valores calculados de las fórmulas tal como Excel los guardó.
+- Las columnas con texto o celdas vacías se guardan, pero todavía no están
+  disponibles en las fórmulas.
+
+#### Unidades de las columnas
+
+Si el encabezado trae una unidad que IngeCalc conoce (`Luz (m)`,
+`Carga [kN/m]`, `Tensión (MPa)`, `Área (cm²)`, `N/mm2`), el vector de esa
+columna lleva la unidad y los cálculos la arrastran:
+
+```text
+vigas_Luz                  [4.5; 6; 5.25; 3.75] m
+vigas_Luz[2]               6 m
+M := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)    resultado en kN·m
+max(M)                     81 kN·m
+vigas_Luz/(1 m)            el mismo vector sin unidad
+```
+
+- `length`, `size`, `max`, `min`, `sum`, `mean`, `median`, `stdev`, `cumsum`,
+  `sort`, `pick`, `filter`, `lookup` e `interp` conservan la unidad; `var` da
+  la unidad al cuadrado.
+- Las condiciones comparan con unidades: `find(x, vigas_Luz, x > 5 m)`.
+  Comparar con un número sin unidad da error, para no mezclar metros con
+  milímetros sin darse cuenta.
+- Sumar vectores con unidades distintas da error; multiplicar o dividir por un
+  número o una cantidad combina las unidades.
+- Las funciones de matrices que no tienen sentido con unidades (`inv`, `det`,
+  potencias…) piden quitar la unidad antes: `v/(1 m)`.
+- Una unidad desconocida (`uds`, `%`) deja la columna como números sin unidad.
+  La matriz completa de la tabla (`vigas`) mezcla columnas, así que no lleva
+  unidades.
+- Con el sistema de resultados **Estructural** (el de los documentos nuevos)
+  los momentos salen en kN·m. En **Métrico (SI)** se pasan a unidades SI base
+  y un momento en kN·m se muestra en J.
+
+### Funciones para procesar datos
+
+Trabajan sobre vectores (una fila o una columna), como las columnas
+importadas. Cada una tiene también un nombre en español.
+
+| Función | Alias | Resultado |
+|---|---|---|
+| `max(v)`, `min(v)` | `maximo`, `minimo` | Máximo y mínimo del vector |
+| `mean(v)` | `promedio` | Media aritmética |
+| `median(v)` | `mediana` | Mediana |
+| `stdev(v)`, `var(v)` | `desvest` | Desviación estándar y varianza muestrales |
+| `cumsum(v)` | `sumaacumulada` | Suma acumulada |
+| `filter(x, v, condición)` | `filtrar` | Elementos que cumplen la condición |
+| `find(x, v, condición)` | `buscarindices` | Posiciones que cumplen la condición |
+| `count(x, v, condición)` | `contar` | Cuántos elementos la cumplen |
+| `pick(v, posiciones)` | `elegir` | Elementos en esas posiciones |
+| `lookup(valor, claves, resultados)` | `buscar` | Resultado donde la clave es igual al valor |
+| `vlookup(valor, tabla, columna)` | `buscarv` | Como BUSCARV exacto: busca en la primera columna |
+| `interp(x, xs, ys)` | `interpolar` | Interpolación lineal; `xs` creciente |
+| `interp2(x, y, xs, ys, tabla)` | `interpolar2` | Interpolación bilineal en una tabla de doble entrada |
+
+```text
+largas := find(x, vigas_Luz, x > 5 m)     posiciones de las vigas de más de 5 m
+pick(vigas_Carga, largas)                 cargas de esas vigas
+count(x, M, x > 50 kN*m)                  cuántos momentos superan 50 kN·m
+k := interp(5, [3;4;6;8], [0.80;0.85;0.92;1.00])
+momento(w, L) := line(M := w*L^2/8, M)    función de varias líneas
+```
+
+- La condición usa la variable del primer argumento, que solo existe dentro de
+  la función.
+- `filter` y `find` dan error si ningún elemento cumple la condición; `count`
+  devuelve 0.
+- `lookup`, `vlookup`, `interp` e `interp2` dan error si el valor no está en la
+  tabla o queda fuera de su rango: nunca extrapolan.
+- Para funciones de varios pasos usa `line(...)`: cada `:=` dentro de `line`
+  crea una variable local.
+
 ## Constantes
 
 **Fórmulas → Constantes…** abre el catálogo de constantes físicas y de
@@ -292,7 +426,14 @@ que las regiones.
 - **LaTeX:** documento `.tex` con resultados calculados.
 - **ODT:** fórmulas como objetos Math embebidos, tablas, imágenes y encabezado/pie.
 - **Excel:** libro `.xlsx` con una hoja **Documento** formateada y una hoja
-  **Cálculos** con fórmulas reales editables.
+  **Cálculos** con fórmulas reales editables. Si el documento calcula vectores
+  o matrices, una hoja **Resultados** los pone en columnas, y cada tabla
+  importada se copia en una hoja **Datos <nombre>**.
+- **Resultados CSV:** los vectores y matrices definidos con `:=` como columnas
+  (una matriz `M` da `M[:,1]`, `M[:,2]`…; si tienen unidad va en el
+  encabezado, como `M (kN·m)`), con separador `;`, coma decimal y
+  codificación UTF-8, como los abre Excel en español. Desde la CLI:
+  `ingecalc export calculo.smj csv resultados.csv`.
 - **PDF raster:** KaTeX + html2canvas + jsPDF; texto no seleccionable.
 - **PDF vectorial:** LaTeX/MiKTeX; requiere un motor externo.
 - **PNG/SVG:** gráficos 2D.
@@ -449,7 +590,8 @@ con `mathdoc-json` y los migra al formato actual al guardarlos.
 ## Limitaciones actuales
 
 - Una sola definición por nombre; sin ámbitos anidados ni recursión.
-- Matrices numéricas `f64`; no admiten cantidades heterogéneas.
+- Una matriz tiene una sola unidad para todos sus elementos; no admite
+  cantidades heterogéneas.
 - Unidades propias lineales, sin offsets.
 - Racionales con enteros de 64 bits; complejos con funciones básicas.
 - El motor simbólico es acotado y no cubre todas las transformaciones de un CAS.

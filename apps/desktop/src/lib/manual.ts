@@ -24,7 +24,7 @@ export type ManualContent = {
 const es: ManualContent = {
   title: "Manual de IngeCalc",
   subtitle: "Guía de uso y referencia rápida",
-  version: "0.1.8",
+  version: "0.1.9",
   sections: [
     {
       id: "inicio",
@@ -211,6 +211,7 @@ const es: ManualContent = {
             "La multiplicación y la división combinan y simplifican dimensiones.",
             "Se admiten unidades SI, imperiales y localizadas.",
             "**Página → Unidades…** permite elegir el sistema de resultados, personalizar magnitudes o conservar las unidades originales.",
+            "El sistema **Estructural** muestra fuerzas en kN, momentos en kN·m, cargas en kN/m y presiones en kPa, y respeta los resultados que ya están en MPa, N/mm², tf o mm. Es el sistema de los documentos nuevos.",
             "Las unidades propias se definen con `unit(\"nombre\") := expresión`."
           ]
         },
@@ -328,6 +329,55 @@ const es: ManualContent = {
           type: "note",
           title: "Exportación",
           text: "Los gráficos se recalculan al abrirlos y se pueden exportar como SVG o PNG. En LaTeX y ODT se exporta una nota en lugar del gráfico."
+        }
+      ]
+    },
+    {
+      id: "datos",
+      icon: "▦",
+      title: "Datos de CSV y Excel",
+      summary: "Tablas importadas de CSV, Excel u ODS y usadas en las fórmulas.",
+      keywords: ["datos", "csv", "excel", "xlsx", "ods", "tabla", "importar", "columna", "filtrar", "buscarv", "interpolar", "promedio", "máximo"],
+      blocks: [
+        {
+          type: "paragraph",
+          text: "**Insertar → + Datos** abre el diálogo de importación. Elige un archivo `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` u `.ods`, escribe el nombre que usarás en las fórmulas y revisa la vista previa antes de insertar la tabla."
+        },
+        {
+          type: "code",
+          title: "Uso en fórmulas (tabla vigas)",
+          text: "vigas                      matriz con las columnas numéricas\nvigas_Luz                  vector de la columna \"Luz (m)\"\nvigas_Carga[2]             segundo valor de la columna \"Carga (kN/m)\"\nn := length(vigas_Luz)\nM := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"
+        },
+        {
+          type: "list",
+          items: [
+            "La tabla se copia dentro del documento: sigue calculando aunque el archivo original se mueva o falte.",
+            "Si el archivo cambia, la tabla muestra **El archivo cambió**; pulsa **Actualizar** para leerlo de nuevo.",
+            "En hojas de cálculo puedes indicar la hoja y un rango como `B2:E40`; por defecto se usa la primera hoja.",
+            "En CSV se detecta el separador `,`, `;` o tabulador y la coma decimal de Excel en español.",
+            "El nombre de cada columna sale de su encabezado sin tildes ni espacios: `Luz libre (m)` da `vigas_LuzLibre`.",
+            "El autocompletado ofrece la tabla y sus columnas numéricas.",
+            "**Filas visibles** controla cuántas filas se muestran en la página y en las exportaciones."
+          ]
+        },
+        {
+          type: "note",
+          title: "Unidades de las columnas",
+          text: "Si el encabezado trae una unidad conocida (`Luz (m)`, `Carga [kN/m]`, `Tensión (MPa)`), el vector lleva esa unidad: `vigas_Luz[2]` da `6 m` y `max(M)` da `81 kN·m`. Las condiciones comparan con unidades (`x > 5 m`) y `v/(1 m)` quita la unidad. Con el sistema **Estructural** (el de los documentos nuevos) se muestran en kN·m; en **Métrico (SI)** aparecen en J. Las columnas con texto o celdas vacías se muestran pero no se usan en fórmulas."
+        },
+        {
+          type: "code",
+          title: "Funciones para procesar datos",
+          text: "max(v)  min(v)  mean(v)  median(v)  stdev(v)  var(v)  cumsum(v)\nfilter(x, v, x > 5)        elementos que cumplen la condición\nfind(x, v, x > 5)          posiciones que la cumplen\ncount(x, v, x > 5)         cuántos la cumplen\npick(v, posiciones)        elementos en esas posiciones\nlookup(valor, claves, resultados)\nvlookup(valor, tabla, columna)    como BUSCARV exacto\ninterp(x, xs, ys)          interpolación lineal\ninterp2(x, y, xs, ys, tabla)      interpolación bilineal\nmomento(w, L) := line(M := w*L^2/8, M)"
+        },
+        {
+          type: "list",
+          items: [
+            "Alias en español: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
+            "`lookup`, `vlookup`, `interp` e `interp2` dan error fuera de la tabla: nunca extrapolan.",
+            "`line(...)` permite funciones de varios pasos con variables locales.",
+            "**Exportar → Resultados CSV** guarda los vectores y matrices calculados como columnas, con `;` y coma decimal. El libro de Excel añade la hoja **Resultados** y una hoja por tabla importada."
+          ]
         }
       ]
     },
@@ -517,7 +567,7 @@ const es: ManualContent = {
         {
           type: "note",
           title: "Versión",
-          text: "Versión 0.1.8. Repositorio: github.com/marcel1983/ingecalc."
+          text: "Versión 0.1.9. Repositorio: github.com/marcel1983/ingecalc."
         }
       ]
     }
@@ -527,7 +577,7 @@ const es: ManualContent = {
 const en: ManualContent = {
   title: "IngeCalc Manual",
   subtitle: "User guide and quick reference",
-  version: "0.1.8",
+  version: "0.1.9",
   sections: [
     {
       id: "inicio",
@@ -714,6 +764,7 @@ const en: ManualContent = {
             "Multiplication and division combine and simplify dimensions.",
             "SI, imperial and localized units are supported.",
             "**Page → Units…** chooses the result system, customizes quantities or keeps the original units.",
+            "The **Structural** system shows forces in kN, moments in kN·m, line loads in kN/m and pressures in kPa, and keeps results already in MPa, N/mm², tf or mm. New documents start with it.",
             "Custom units are defined with `unit(\"name\") := expression`."
           ]
         },
@@ -831,6 +882,55 @@ const en: ManualContent = {
           type: "note",
           title: "Export",
           text: "Plots are recalculated when opened and can be exported as SVG or PNG. LaTeX and ODT export a note instead of the plot."
+        }
+      ]
+    },
+    {
+      id: "datos",
+      icon: "▦",
+      title: "CSV and Excel data",
+      summary: "Tables imported from CSV, Excel or ODS files and used in formulas.",
+      keywords: ["data", "csv", "excel", "xlsx", "ods", "table", "import", "column", "filter", "vlookup", "interpolate", "mean", "maximum"],
+      blocks: [
+        {
+          type: "paragraph",
+          text: "**Insert → + Data** opens the import dialog. Choose a `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` or `.ods` file, type the name to use in formulas and check the preview before inserting the table."
+        },
+        {
+          type: "code",
+          title: "Use in formulas (table vigas)",
+          text: "vigas                      matrix with the numeric columns\nvigas_Luz                  vector of the \"Luz (m)\" column\nvigas_Carga[2]             second value of the \"Carga (kN/m)\" column\nn := length(vigas_Luz)\nM := for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)"
+        },
+        {
+          type: "list",
+          items: [
+            "The table is copied into the document, so it keeps calculating when the source file moves or is missing.",
+            "When the file changes, the table shows **The file changed**; press **Refresh** to read it again.",
+            "For spreadsheets you can give the sheet and a range such as `B2:E40`; the first sheet is used by default.",
+            "CSV files detect the `,`, `;` or tab separator and the decimal comma used by Spanish Excel.",
+            "Each column name comes from its header without accents or spaces: `Luz libre (m)` gives `vigas_LuzLibre`.",
+            "Autocompletion offers the table and its numeric columns.",
+            "**Visible rows** sets how many rows appear on the page and in exports."
+          ]
+        },
+        {
+          type: "note",
+          title: "Column units",
+          text: "When the header has a known unit (`Span (m)`, `Load [kN/m]`, `Stress (MPa)`), the vector carries it: `vigas_Luz[2]` gives `6 m` and `max(M)` gives `81 kN·m`. Conditions compare with units (`x > 5 m`) and `v/(1 m)` removes the unit. The **Structural** system (used by new documents) shows them in kN·m; **Metric (SI)** shows J. Columns with text or empty cells are shown but not used in formulas."
+        },
+        {
+          type: "code",
+          title: "Functions for data",
+          text: "max(v)  min(v)  mean(v)  median(v)  stdev(v)  var(v)  cumsum(v)\nfilter(x, v, x > 5)        elements that meet the condition\nfind(x, v, x > 5)          positions that meet it\ncount(x, v, x > 5)         how many meet it\npick(v, positions)         elements at those positions\nlookup(value, keys, results)\nvlookup(value, table, column)     like an exact VLOOKUP\ninterp(x, xs, ys)          linear interpolation\ninterp2(x, y, xs, ys, table)      bilinear interpolation\nmoment(w, L) := line(M := w*L^2/8, M)"
+        },
+        {
+          type: "list",
+          items: [
+            "Spanish aliases: `maximo`, `minimo`, `promedio`, `mediana`, `desvest`, `sumaacumulada`, `filtrar`, `buscarindices`, `contar`, `elegir`, `buscar`, `buscarv`, `interpolar`, `interpolar2`.",
+            "`lookup`, `vlookup`, `interp` and `interp2` fail outside the table: they never extrapolate.",
+            "`line(...)` gives multi-step functions with local variables.",
+            "**Export → Resultados CSV** saves computed vectors and matrices as columns, with `;` and a decimal comma. The Excel workbook adds a **Resultados** sheet and one sheet per imported table."
+          ]
         }
       ]
     },
@@ -1020,7 +1120,7 @@ const en: ManualContent = {
         {
           type: "note",
           title: "Version",
-          text: "Version 0.1.8. Repository: github.com/marcel1983/ingecalc."
+          text: "Version 0.1.9. Repository: github.com/marcel1983/ingecalc."
         }
       ]
     }

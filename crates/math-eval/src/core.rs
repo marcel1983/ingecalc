@@ -197,7 +197,10 @@ pub fn evaluate_with(expr: &Expr, environment: &mut Environment) -> Result<Value
                 .iter()
                 .map(|index| index_value(&evaluate_with(index, environment)?))
                 .collect::<Result<Vec<_>, _>>()?;
-            index_matrix(&value, &indices)
+            match &value {
+                Value::UnitMatrix(matrix) => index_unit_matrix(matrix, &indices),
+                _ => index_matrix(&value, &indices),
+            }
         }
         Expr::Assign { name, value } => {
             let value = evaluate_with(value, environment)?;
@@ -267,21 +270,19 @@ fn evaluate_matrix(rows: &[Vec<Expr>], environment: &mut Environment) -> Result<
     for row in rows {
         let mut cells = Vec::with_capacity(row.len());
         for cell in row {
-            let value = evaluate_with(cell, environment)?;
-            cells.push(value_as_real(&value)?);
+            cells.push(evaluate_with(cell, environment)?);
         }
         values.push(cells);
     }
-    Value::matrix(values).map_err(EvalError::InvalidMatrix)
+    collect_matrix(values)
 }
 
 fn evaluate_list(items: &[Expr], environment: &mut Environment) -> Result<Value, EvalError> {
     let mut values = Vec::with_capacity(items.len());
     for item in items {
-        let value = evaluate_with(item, environment)?;
-        values.push(value_as_real(&value)?);
+        values.push(evaluate_with(item, environment)?);
     }
-    Value::matrix(vec![values]).map_err(EvalError::InvalidMatrix)
+    collect_matrix(vec![values])
 }
 
 fn index_matrix(value: &Value, indices: &[usize]) -> Result<Value, EvalError> {
@@ -290,6 +291,20 @@ fn index_matrix(value: &Value, indices: &[usize]) -> Result<Value, EvalError> {
     };
     let (row_count, column_count) = matrix_shape(rows)?;
     match indices {
+        [index] if row_count == 1 || column_count == 1 => {
+            // A vector (one row or one column) is indexed element by element.
+            let length = row_count.max(column_count);
+            if *index == 0 || *index > length {
+                return Err(EvalError::IndexOutOfBounds(format!(
+                    "element {index} is outside 1..={length}"
+                )));
+            }
+            Ok(Value::Real(if column_count == 1 {
+                rows[index - 1][0]
+            } else {
+                rows[0][index - 1]
+            }))
+        }
         [row] => {
             if *row == 0 || *row > row_count {
                 return Err(EvalError::IndexOutOfBounds(format!(
@@ -323,12 +338,23 @@ fn negate_value(value: Value) -> Value {
                 .map(|row| row.into_iter().map(|value| -value).collect())
                 .collect(),
         ),
+        Value::UnitMatrix(mut matrix) => {
+            for row in &mut matrix.rows {
+                for value in row {
+                    *value = -*value;
+                }
+            }
+            Value::UnitMatrix(matrix)
+        }
         Value::Text(value) => Value::Text(value),
         Value::Function { name, params } => Value::Function { name, params },
     }
 }
 
 fn add_values(left: Value, right: Value) -> Result<Value, EvalError> {
+    if needs_unit_matrix(&left, &right) {
+        return unit_matrix_binary(BinaryOp::Add, &left, &right);
+    }
     if let (Value::Text(left), Value::Text(right)) = (&left, &right) {
         return Ok(Value::Text(format!("{left}{right}")));
     }
@@ -374,6 +400,9 @@ fn add_values(left: Value, right: Value) -> Result<Value, EvalError> {
 }
 
 fn sub_values(left: Value, right: Value) -> Result<Value, EvalError> {
+    if needs_unit_matrix(&left, &right) {
+        return unit_matrix_binary(BinaryOp::Sub, &left, &right);
+    }
     if matches!(left, Value::Complex(_)) || matches!(right, Value::Complex(_)) {
         let (Some(left), Some(right)) = (left.as_complex(), right.as_complex()) else {
             return Err(incompatible("subtract", &left, &right));
@@ -416,6 +445,9 @@ fn sub_values(left: Value, right: Value) -> Result<Value, EvalError> {
 }
 
 fn mul_values(left: Value, right: Value) -> Result<Value, EvalError> {
+    if needs_unit_matrix(&left, &right) {
+        return unit_matrix_binary(BinaryOp::Mul, &left, &right);
+    }
     if matches!(left, Value::Complex(_)) || matches!(right, Value::Complex(_)) {
         let (Some(left), Some(right)) = (left.as_complex(), right.as_complex()) else {
             return Err(incompatible("multiply", &left, &right));
@@ -464,6 +496,9 @@ fn mul_values(left: Value, right: Value) -> Result<Value, EvalError> {
 }
 
 fn div_values(left: Value, right: Value) -> Result<Value, EvalError> {
+    if needs_unit_matrix(&left, &right) {
+        return unit_matrix_binary(BinaryOp::Div, &left, &right);
+    }
     if matches!(left, Value::Complex(_)) || matches!(right, Value::Complex(_)) {
         let (Some(left), Some(right)) = (left.as_complex(), right.as_complex()) else {
             return Err(incompatible("divide", &left, &right));
@@ -561,6 +596,13 @@ fn pow_values(base: Value, exponent: Value) -> Result<Value, EvalError> {
             return Ok(Value::Quantity(quantity.powi(power as i32)?));
         }
     }
+    if matches!(base, Value::UnitMatrix(_)) {
+        return Err(EvalError::Unit(
+            "powers of matrices with units are not available; \
+             use for(i, 1, length(v), v[i]^2) for element powers"
+                .into(),
+        ));
+    }
     if let (Value::Matrix(matrix), Ok(power)) = (&base, value_as_real(&exponent)) {
         if power.fract() == 0.0 && power.abs() <= 32.0 {
             return Ok(Value::Matrix(matrix_power(matrix, power as i32)?));
@@ -636,6 +678,7 @@ fn value_kind(value: &Value) -> &'static str {
         Value::Quantity(_) => "a quantity",
         Value::Text(_) => "text",
         Value::Matrix(_) => "a matrix",
+        Value::UnitMatrix(_) => "a matrix with units",
         Value::Function { .. } => "a function",
     }
 }
@@ -733,7 +776,7 @@ fn truthy(value: &Value) -> Result<bool, EvalError> {
             "a condition must be dimensionless".into(),
         )),
         Value::Text(value) => Ok(!value.is_empty()),
-        Value::Matrix(_) | Value::Function { .. } => Err(EvalError::Domain(
+        Value::Matrix(_) | Value::UnitMatrix(_) | Value::Function { .. } => Err(EvalError::Domain(
             "a condition must be a scalar value".into(),
         )),
     }

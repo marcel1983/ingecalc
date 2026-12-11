@@ -14,6 +14,72 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 - El instalador de Windows incluye editor, copyright y página del proyecto en
   sus metadatos.
 
+## [0.1.9] - 2026-12-06
+
+### Added
+
+- **Importación de datos de CSV y Excel.** Un documento puede guardar tablas
+  leídas de archivos `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls` y `.ods`.
+  - La tabla queda copiada dentro del `.smj`, así que el documento sigue
+    calculando aunque el archivo original se mueva o falte.
+  - Una tabla llamada `vigas` da la matriz `vigas` con sus columnas numéricas y
+    un vector por columna, como `vigas_Luz` o `vigas_Carga`.
+  - En CSV se detecta el separador (`,`, `;` o tabulador) y se acepta la coma
+    decimal con `;` o tabulador, como en los archivos de Excel en español.
+  - Se reconocen unidades en el encabezado (`Carga (kN/m)`, `Luz [m]`) o en una
+    segunda fila.
+  - CLI: `ingecalc import-data documento.smj datos.csv --name vigas` y
+    `ingecalc refresh-data documento.smj`.
+  - Escritorio: **Insertar → + Datos** abre un diálogo con vista previa y
+    nombres de variable; la tabla se inserta como una región nueva.
+  - La región de tabla avisa cuando el archivo de origen cambió, tiene un botón
+    **Actualizar** y un control de filas visibles.
+  - Las tablas se exportan a LaTeX, ODT, Excel y PDF.
+  - El autocompletado ofrece las tablas importadas y sus columnas numéricas.
+
+- **Funciones para procesar datos**, con nombre en inglés y en español:
+  `max`/`min` de un vector, `median`, `stdev`, `var`, `cumsum`,
+  `filter`/`find`/`count` con una condición (`filter(x, v, x > 5)`), `pick`,
+  `lookup`, `vlookup` (BUSCARV exacto), `interp` (lineal) e `interp2`
+  (bilineal). Aparecen en el autocompletado y en la paleta de Estadística.
+
+- **Exportación de resultados.** **Exportar → Resultados CSV** (y
+  `ingecalc export doc.smj csv salida.csv`) guarda los vectores y matrices
+  calculados como columnas, con `;` y coma decimal. El libro de Excel añade la
+  hoja **Resultados** y una hoja **Datos <nombre>** por tabla importada. Los
+  dos archivos se pueden volver a importar en IngeCalc.
+
+- **Múltiplos y submúltiplos SI.** El motor reconoce `kN`, `MN`, `kPa`, `MPa`,
+  `GPa`, `kN·m` (y `kNm`), `kJ`, `kW`, `mA`, `µs`/`us`, `nm`, `dm` y el resto
+  de prefijos de `p` a `G` sobre N, Pa, J, W, V, A, Hz, Ω, C, F, H, S, Wb, T,
+  s y m, además de la tonelada `t` y la tonelada fuerza `tf`. Un nombre que ya
+  existía (`min`, `cd`, `mm`) conserva su significado, y una variable con el
+  mismo nombre que una unidad sigue teniendo prioridad.
+
+- **Unidades en las columnas importadas.** Una columna con una unidad conocida
+  en el encabezado da un vector con esa unidad: `vigas_Luz[2]` es `6 m`, el
+  momento `for(i, 1, n, vigas_Carga[i]*vigas_Luz[i]^2/8)` sale en kN·m, y
+  `max`, `sum`, `mean`, `filter`, `pick`, `lookup` o `interp` conservan la
+  unidad. Las condiciones comparan con unidades (`x > 5 m`), `v/(1 m)` quita
+  la unidad y los vectores y matrices escritos con cantidades (`[1 m, 250 cm]`)
+  también la llevan. El CSV de resultados pone la unidad en el encabezado
+  (`M (kN·m)`), y un CSV de una sola columna acepta la coma decimal.
+
+- **Sistema de unidades Estructural** en **Página → Unidades…**: fuerzas en kN,
+  momentos en kN·m (no en J), cargas lineales en kN/m, presiones en kPa y
+  pesos específicos en kN/m³. Los resultados que ya están en una unidad
+  estructural habitual (`MPa`, `N/mm²`, `kN/m²`, `tf`, `mm`, `cm⁴`…) se
+  respetan. El modo Personalizado también ofrece kN, MN, tf, kPa, MPa, GPa,
+  kJ y kN·m.
+
+### Changed
+
+- Los documentos nuevos usan el sistema de resultados **Estructural** en vez de
+  **Métrico (SI)**. Los documentos guardados conservan el sistema que tenían.
+- Un índice único sobre un vector (una fila o una columna) devuelve el
+  elemento: `[10;20;30][2] = 20`. En matrices de varias filas y columnas,
+  `A[i]` sigue devolviendo la fila `i`.
+
 ## [0.1.8] - 2026-11-20
 
 ### Changed

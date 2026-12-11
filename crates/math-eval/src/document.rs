@@ -14,6 +14,17 @@ pub fn evaluate_document_with_constants(
     items: &[(String, String)],
     constants: &[(String, String)],
 ) -> Vec<DocumentEvaluation> {
+    evaluate_document_with_constants_and_data(items, constants, &[])
+}
+
+/// Evaluate a document with user constants and imported data. Each entry of
+/// `data` is a variable (for example an imported table) that every region can
+/// read; a region that defines the same name is reported as a duplicate.
+pub fn evaluate_document_with_constants_and_data(
+    items: &[(String, String)],
+    constants: &[(String, String)],
+    data: &[(String, Value)],
+) -> Vec<DocumentEvaluation> {
     let valid = constants
         .iter()
         .filter(|(name, expression)| {
@@ -21,7 +32,7 @@ pub fn evaluate_document_with_constants(
         })
         .collect::<Vec<_>>();
     if valid.is_empty() {
-        return evaluate_document(items);
+        return evaluate_document_seeded(items, data).0;
     }
 
     let mut combined = Vec::with_capacity(valid.len() + items.len());
@@ -33,7 +44,7 @@ pub fn evaluate_document_with_constants(
     }
     combined.extend(items.iter().cloned());
 
-    let mut results = evaluate_document(&combined);
+    let mut results = evaluate_document_seeded(&combined, data).0;
     results.split_off(valid.len())
 }
 
@@ -42,7 +53,16 @@ pub fn evaluate_document_with_constants_and_preferences(
     constants: &[(String, String)],
     preferences: &UnitPreferences,
 ) -> Vec<DocumentEvaluation> {
-    let mut results = evaluate_document_with_constants(items, constants);
+    evaluate_document_with_data_and_preferences(items, constants, &[], preferences)
+}
+
+pub fn evaluate_document_with_data_and_preferences(
+    items: &[(String, String)],
+    constants: &[(String, String)],
+    data: &[(String, Value)],
+    preferences: &UnitPreferences,
+) -> Vec<DocumentEvaluation> {
+    let mut results = evaluate_document_with_constants_and_data(items, constants, data);
     for evaluation in &mut results {
         if let Ok(value) = &mut evaluation.result {
             value.convert_units(preferences);
@@ -67,6 +87,15 @@ pub fn evaluate_document_with_preferences(
 pub fn evaluate_document_with_environment(
     items: &[(String, String)],
 ) -> (Vec<DocumentEvaluation>, Environment) {
+    evaluate_document_seeded(items, &[])
+}
+
+/// Evaluate a document whose environment starts with the given variables.
+pub fn evaluate_document_seeded(
+    items: &[(String, String)],
+    data: &[(String, Value)],
+) -> (Vec<DocumentEvaluation>, Environment) {
+    let seeded: HashSet<&str> = data.iter().map(|(name, _)| name.as_str()).collect();
     let count = items.len();
     let mut asts: Vec<Option<Expr>> = (0..count).map(|_| None).collect();
     let mut results: Vec<Option<Result<Value, EvalError>>> = (0..count).map(|_| None).collect();
@@ -85,6 +114,12 @@ pub fn evaluate_document_with_environment(
             Ok(expression) => {
                 match &expression {
                     Expr::Assign { name, .. } => {
+                        if seeded.contains(name.as_str()) {
+                            results[index] = Some(Err(EvalError::DuplicateDefinition(format!(
+                                "{name} (ya es un dato importado)"
+                            ))));
+                            continue;
+                        }
                         if variable_defs.contains_key(name) {
                             results[index] =
                                 Some(Err(EvalError::DuplicateDefinition(name.clone())));
@@ -154,6 +189,9 @@ pub fn evaluate_document_with_environment(
     }
 
     let mut environment = Environment::default();
+    for (name, value) in data {
+        environment.set(name.clone(), value.clone());
+    }
     let mut queue = VecDeque::new();
     for index in 0..count {
         if asts[index].is_some() && indegree[index] == 0 {
@@ -221,10 +259,11 @@ fn collect_dependencies(
         Expr::Call { name, args } => {
             calls.insert(name.clone());
             let lower = name.to_ascii_lowercase();
-            if matches!(
+            if (matches!(
                 lower.as_str(),
                 "for" | "para" | "sum" | "sumatoria" | "product" | "producto"
-            ) && (args.len() == 4 || args.len() == 3)
+            ) || is_condition_form(&lower, args))
+                && (args.len() == 4 || args.len() == 3)
             {
                 if let Expr::Symbol(variable) = &args[0] {
                     if args.len() == 4 {

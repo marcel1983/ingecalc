@@ -91,7 +91,7 @@ Antes de etiquetar una versión:
 6. Crear un tag anotado:
 
 ```bash
-git tag -a v0.1.8 -m "IngeCalc 0.1.8"
+git tag -a v0.1.9 -m "IngeCalc 0.1.9"
 git push origin main --tags
 ```
 

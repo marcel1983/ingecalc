@@ -457,6 +457,70 @@ const functions: PaletteItem[] = [
     category: "Estadística"
   },
   {
+    id: "max-vector",
+    label: "max",
+    latex: "\\text{max}\\left(\\placeholder{}\\right)",
+    sample: "\\text{max}\\left(\\begin{pmatrix}1\\\\5\\\\3\\end{pmatrix}\\right)",
+    description: "Máximo de un vector",
+    category: "Estadística"
+  },
+  {
+    id: "min-vector",
+    label: "min",
+    latex: "\\text{min}\\left(\\placeholder{}\\right)",
+    sample: "\\text{min}\\left(\\begin{pmatrix}1\\\\5\\\\3\\end{pmatrix}\\right)",
+    description: "Mínimo de un vector",
+    category: "Estadística"
+  },
+  {
+    id: "median",
+    label: "median",
+    latex: "\\text{median}\\left(\\placeholder{}\\right)",
+    sample: "\\text{median}\\left(\\begin{pmatrix}1\\\\5\\\\3\\end{pmatrix}\\right)",
+    description: "Mediana de un vector",
+    category: "Estadística"
+  },
+  {
+    id: "stdev",
+    label: "stdev",
+    latex: "\\text{stdev}\\left(\\placeholder{}\\right)",
+    sample: "\\text{stdev}\\left(\\begin{pmatrix}1\\\\5\\\\3\\end{pmatrix}\\right)",
+    description: "Desviación estándar muestral",
+    category: "Estadística"
+  },
+  {
+    id: "filter",
+    label: "filter",
+    latex: "\\text{filter}\\left(x,\\placeholder{},x>\\placeholder{}\\right)",
+    sample: "\\text{filter}\\left(x,\\begin{pmatrix}1\\\\6\\\\8\\end{pmatrix},x>4\\right)",
+    description: "Elementos de un vector que cumplen una condición",
+    category: "Estadística"
+  },
+  {
+    id: "count-if",
+    label: "count",
+    latex: "\\text{count}\\left(x,\\placeholder{},x>\\placeholder{}\\right)",
+    sample: "\\text{count}\\left(x,\\begin{pmatrix}1\\\\6\\\\8\\end{pmatrix},x>4\\right)",
+    description: "Cuántos elementos cumplen una condición",
+    category: "Estadística"
+  },
+  {
+    id: "vlookup",
+    label: "vlookup",
+    latex: "\\text{vlookup}\\left(\\placeholder{},\\placeholder{},\\placeholder{}\\right)",
+    sample: "\\text{vlookup}\\left(2,\\begin{pmatrix}1 & 100\\\\2 & 200\\end{pmatrix},2\\right)",
+    description: "Buscar en la primera columna, como BUSCARV",
+    category: "Estadística"
+  },
+  {
+    id: "interp",
+    label: "interp",
+    latex: "\\text{interp}\\left(\\placeholder{},\\placeholder{},\\placeholder{}\\right)",
+    sample: "\\text{interp}\\left(2.5,\\begin{pmatrix}1\\\\2\\\\3\\end{pmatrix},\\begin{pmatrix}10\\\\20\\\\40\\end{pmatrix}\\right)",
+    description: "Interpolación lineal en una tabla",
+    category: "Estadística"
+  },
+  {
     id: "if-function",
     label: "if",
     latex:
@@ -609,6 +673,18 @@ const units: PaletteItem[] = [
   { symbol: "Gy", description: "Gray", category: "SI derivadas" },
   { symbol: "Sv", description: "Sievert", category: "SI derivadas" },
   { symbol: "kat", description: "Katal", category: "SI derivadas" },
+  { symbol: "kN", description: "Kilonewton", category: "SI derivadas" },
+  { symbol: "MN", description: "Meganewton", category: "SI derivadas" },
+  { symbol: "kPa", description: "Kilopascal", category: "SI derivadas" },
+  { symbol: "MPa", description: "Megapascal", category: "SI derivadas" },
+  { symbol: "GPa", description: "Gigapascal", category: "SI derivadas" },
+  { symbol: "kN·m", description: "Kilonewton metro", category: "SI derivadas" },
+  { symbol: "kJ", description: "Kilojulio", category: "SI derivadas" },
+  { symbol: "kW", description: "Kilovatio", category: "SI derivadas" },
+  { symbol: "MW", description: "Megavatio", category: "SI derivadas" },
+  { symbol: "kV", description: "Kilovoltio", category: "SI derivadas" },
+  { symbol: "mA", description: "Miliamperio", category: "SI derivadas" },
+  { symbol: "ms", description: "Milisegundo", category: "SI derivadas" },
   { symbol: "L", description: "Litro", category: "Comunes" },
   { symbol: "mL", description: "Mililitro", category: "Comunes" },
   { symbol: "min", description: "Minuto", category: "Comunes" },
@@ -631,6 +707,8 @@ const units: PaletteItem[] = [
   { symbol: "atm", description: "Atmósfera", category: "Comunes" },
   { symbol: "psi", description: "Libra por pulgada cuadrada", category: "Comunes" },
   { symbol: "kgf", description: "Kilogramo fuerza", category: "Comunes" },
+  { symbol: "tf", description: "Tonelada fuerza", category: "Comunes" },
+  { symbol: "kN/m", description: "Kilonewton por metro", category: "Comunes" },
   { symbol: "ksi", description: "Kilolibra por pulgada cuadrada", category: "Imperiales" },
   { symbol: "in", description: "Pulgada", category: "Imperiales" },
   { symbol: "ft", description: "Pie", category: "Imperiales" },

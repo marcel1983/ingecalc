@@ -17,6 +17,7 @@ tauri-plugin-dialog = "2"
 base64 = "0.22"
 serde.workspace = true
 serde_json.workspace = true
+data-import = { path = "../../../crates/data-import" }
 doc-core = { path = "../../../crates/doc-core" }
 doc-json = { path = "../../../crates/doc-json" }
 export = { path = "../../../crates/export" }

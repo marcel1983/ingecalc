@@ -32,11 +32,33 @@ enum Commands {
         /// Path to the .smj document.
         input: String,
     },
+    /// Import a CSV or spreadsheet table into a document. A copy of the data
+    /// is stored in the document and is available in formulas by its name.
+    ImportData {
+        /// Path to the .smj document (it is updated in place).
+        input: String,
+        /// CSV, TSV, XLSX, XLSM, XLS or ODS file to import.
+        file: String,
+        /// Name used in formulas, for example "cargas".
+        #[arg(long)]
+        name: String,
+        /// Worksheet name (spreadsheets only; first sheet by default).
+        #[arg(long)]
+        sheet: Option<String>,
+        /// Cell range such as A1:D20 (spreadsheets only).
+        #[arg(long)]
+        range: Option<String>,
+    },
+    /// Read again the source files of every imported table in a document.
+    RefreshData {
+        /// Path to the .smj document (it is updated in place).
+        input: String,
+    },
     /// Export a document to LaTeX, ODT or PDF.
     Export {
         /// Path to the .smj document.
         input: String,
-        /// Output format: "latex", "odt", "xlsx" or "pdf".
+        /// Output format: "latex", "odt", "xlsx", "csv" (vector results) or "pdf".
         format: String,
         /// Output file path.
         output: String,
@@ -107,6 +129,74 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Commands::ImportData {
+            input,
+            file,
+            name,
+            sheet,
+            range,
+        } => {
+            let mut document = load_or_exit(&input);
+            let options = data_import::ImportOptions {
+                name: name.clone(),
+                sheet,
+                range,
+                header: data_import::HeaderMode::Auto,
+            };
+            let document_dir = document_dir(&input);
+            match data_import::import_file(
+                std::path::Path::new(&file),
+                &options,
+                document_dir.as_deref(),
+            ) {
+                Ok(dataset) => {
+                    let skipped = data_import::non_numeric_columns(&dataset);
+                    let summary = json!({
+                        "ok": true,
+                        "name": dataset.name,
+                        "rows": dataset.rows.len(),
+                        "columns": dataset
+                            .columns
+                            .iter()
+                            .map(|column| json!({
+                                "header": column.header,
+                                "variable": format!("{}_{}", dataset.name, column.key),
+                                "unit": column.unit,
+                            }))
+                            .collect::<Vec<_>>(),
+                        "nonNumericColumns": skipped,
+                    });
+                    document.datasets.retain(|existing| existing.name != name);
+                    document.datasets.push(dataset);
+                    save_or_exit(&input, &document);
+                    println!("{summary}");
+                }
+                Err(error) => {
+                    eprintln!("{}", json!({"ok": false, "error": error.to_string()}));
+                    std::process::exit(1);
+                }
+            }
+        }
+        Commands::RefreshData { input } => {
+            let mut document = load_or_exit(&input);
+            let document_dir = document_dir(&input);
+            let mut report = Vec::new();
+            for dataset in &mut document.datasets {
+                match data_import::refresh_dataset(dataset, document_dir.as_deref()) {
+                    Ok(fresh) => {
+                        *dataset = fresh;
+                        report.push(json!({"name": dataset.name, "ok": true}));
+                    }
+                    Err(error) => report.push(json!({
+                        "name": dataset.name,
+                        "ok": false,
+                        "error": error.to_string(),
+                    })),
+                }
+            }
+            save_or_exit(&input, &document);
+            println!("{}", json!({"ok": true, "datasets": report}));
+        }
         Commands::EvalDocument { input } => {
             let document = match doc_json::load(&input) {
                 Ok(document) => document,
@@ -150,9 +240,10 @@ fn main() {
                 .iter()
                 .map(|constant| (constant.name.clone(), constant.expression.clone()))
                 .collect::<Vec<_>>();
-            let results = math_eval::evaluate_document_with_constants_and_preferences(
+            let results = math_eval::evaluate_document_with_data_and_preferences(
                 &items,
                 &constants,
+                &data_import::dataset_variables(&document.datasets),
                 &math_eval::UnitPreferences::new(
                     document.settings.units.clone(),
                     document.settings.unit_overrides.clone(),
@@ -197,6 +288,9 @@ fn main() {
                 "xlsx" => export::export_xlsx(&document).and_then(|bytes| {
                     std::fs::write(&output, bytes).map_err(export::ExportError::from)
                 }),
+                "csv" => export::export_results_csv(&document).and_then(|bytes| {
+                    std::fs::write(&output, bytes).map_err(export::ExportError::from)
+                }),
                 "pdf" | "pdf-latex" => export::export_pdf_latex(
                     &document,
                     std::path::Path::new(&output),
@@ -223,4 +317,24 @@ fn main() {
             }
         }
     }
+}
+
+fn load_or_exit(path: &str) -> doc_core::Document {
+    doc_json::load(path).unwrap_or_else(|error| {
+        eprintln!("{}", json!({"ok": false, "error": error.to_string()}));
+        std::process::exit(1);
+    })
+}
+
+fn save_or_exit(path: &str, document: &doc_core::Document) {
+    if let Err(error) = doc_json::save(path, document) {
+        eprintln!("{}", json!({"ok": false, "error": error.to_string()}));
+        std::process::exit(1);
+    }
+}
+
+fn document_dir(path: &str) -> Option<std::path::PathBuf> {
+    std::fs::canonicalize(path)
+        .ok()
+        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
 }

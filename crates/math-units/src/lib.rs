@@ -508,7 +508,56 @@ impl UnitRegistry {
             registry.alias(alias, "h");
         }
 
+        registry.add_si_prefixes();
+        registry.add("t", 1_000.0, 0.0, mass);
+        registry.alias("tonelada", "t");
+        registry.add("tf", 9_806.65, 0.0, Dimension::new(1, 1, -2, 0, 0, 0, 0));
+
         registry
+    }
+
+    /// Prefixed forms of the SI units used in engineering: `kN`, `MPa`,
+    /// `kN·m`, `ms`, `nm`… A prefixed symbol that already exists, such as
+    /// `min` or `cd`, keeps its meaning.
+    fn add_si_prefixes(&mut self) {
+        const PREFIXES: [(&str, f64); 10] = [
+            ("G", 1e9),
+            ("M", 1e6),
+            ("k", 1e3),
+            ("h", 1e2),
+            ("d", 1e-1),
+            ("c", 1e-2),
+            ("m", 1e-3),
+            ("µ", 1e-6),
+            ("n", 1e-9),
+            ("p", 1e-12),
+        ];
+        const BASES: [&str; 17] = [
+            "N", "Pa", "J", "W", "V", "A", "Hz", "Ω", "C", "F", "H", "S", "Wb", "T", "s", "m",
+            "N·m",
+        ];
+        if let Some(unit) = self.units.get("N").cloned() {
+            let dimension = unit.dimension.mul(&self.units["m"].dimension);
+            self.add("N·m", 1.0, 0.0, dimension);
+        }
+        for base in BASES {
+            let Some(unit) = self.units.get(base).cloned() else {
+                continue;
+            };
+            for (prefix, factor) in PREFIXES {
+                let symbol = format!("{prefix}{base}");
+                if self.units.contains_key(&symbol) {
+                    continue;
+                }
+                self.add(&symbol, unit.factor * factor, 0.0, unit.dimension);
+                if prefix == "µ" {
+                    self.alias(&format!("u{base}"), &symbol);
+                }
+            }
+        }
+        for (alias, canonical) in [("Nm", "N·m"), ("kNm", "kN·m"), ("MNm", "MN·m")] {
+            self.alias(alias, canonical);
+        }
     }
 
     pub fn global() -> &'static Self {
@@ -656,6 +705,22 @@ impl UnitPreferences {
         Self::new("original", BTreeMap::new())
     }
 
+    /// Units for structural engineering: kN, kN·m, kN/m, kPa, kN/m³.
+    pub fn structural() -> Self {
+        Self::new("structural", BTreeMap::new())
+    }
+
+    /// In the structural system a result already in a usual structural unit
+    /// keeps it: a stress in MPa stays in MPa and a load in kN/m² stays in
+    /// kN/m², instead of converting both to one unit.
+    pub fn keeps_unit(&self, unit: &Unit) -> bool {
+        if self.system != "structural" || !unit.is_linear() {
+            return false;
+        }
+        let symbol = normalized_symbol(&unit.symbol);
+        STRUCTURAL_KEPT_UNITS.contains(&symbol.as_str())
+    }
+
     pub fn preferred_unit(&self, dimension: &Dimension) -> Option<Unit> {
         if dimension.is_dimensionless() || self.system == "original" {
             return None;
@@ -670,6 +735,12 @@ impl UnitPreferences {
                         return Some(unit);
                     }
                 }
+            }
+        }
+
+        if self.system == "structural" {
+            if let Some(unit) = structural_unit(dimension) {
+                return Some(unit);
             }
         }
 
@@ -731,6 +802,9 @@ impl UnitPreferences {
 
 /// Convert a quantity to the display unit selected by `preferences`.
 pub fn convert_quantity(quantity: &Quantity, preferences: &UnitPreferences) -> Quantity {
+    if preferences.keeps_unit(&quantity.unit) {
+        return quantity.clone();
+    }
     match preferences.preferred_unit(&quantity.unit.dimension) {
         Some(unit) => Quantity {
             value: quantity.value,
@@ -738,6 +812,42 @@ pub fn convert_quantity(quantity: &Quantity, preferences: &UnitPreferences) -> Q
         },
         None => quantity.clone(),
     }
+}
+
+/// Units that the structural system leaves as they are, written with `^`
+/// for powers and `·` for products.
+const STRUCTURAL_KEPT_UNITS: [&str; 32] = [
+    "m", "cm", "mm", "km", "m^2", "cm^2", "mm^2", "m^3", "cm^3", "mm^3", "m^4", "cm^4", "mm^4",
+    "kg", "t", "N", "kN", "MN", "tf", "N·m", "kN·m", "MN·m", "tf·m", "kN/m", "N/mm", "Pa", "kPa",
+    "MPa", "GPa", "kN/m^2", "N/mm^2", "kN/m^3",
+];
+
+fn normalized_symbol(symbol: &str) -> String {
+    symbol
+        .trim()
+        .replace('²', "^2")
+        .replace('³', "^3")
+        .replace('⁴', "^4")
+        .replace('*', "·")
+        .replace("kNm", "kN·m")
+}
+
+/// Default display unit of the structural system for a dimension.
+fn structural_unit(dimension: &Dimension) -> Option<Unit> {
+    let registry = UnitRegistry::global();
+    let kilonewton = Quantity::new(1.0, registry.lookup("kN")?);
+    let metre = Quantity::new(1.0, registry.lookup("m")?);
+    let candidates = [
+        kilonewton.clone(),
+        kilonewton.mul(&metre).ok()?,
+        kilonewton.div(&metre).ok()?,
+        Quantity::new(1.0, registry.lookup("kPa")?),
+        kilonewton.div(&metre.powi(3).ok()?).ok()?,
+    ];
+    candidates
+        .into_iter()
+        .map(|quantity| quantity.unit)
+        .find(|unit| unit.dimension == *dimension)
 }
 
 fn dimension_key(dimension: &Dimension) -> Option<&'static str> {
@@ -980,6 +1090,30 @@ fn format_engineering(value: f64, decimals: usize, trim_zeros: bool) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn includes_prefixed_si_units() {
+        let registry = UnitRegistry::global();
+        let factor = |symbol: &str| registry.lookup(symbol).map(|unit| unit.factor);
+        assert_eq!(factor("kN"), Some(1_000.0));
+        assert_eq!(factor("MPa"), Some(1_000_000.0));
+        assert_eq!(factor("kPa"), Some(1_000.0));
+        assert_eq!(factor("GPa"), Some(1e9));
+        assert_eq!(factor("kN·m"), Some(1_000.0));
+        assert_eq!(factor("kNm"), Some(1_000.0));
+        assert_eq!(factor("t"), Some(1_000.0));
+        assert_eq!(factor("tf"), Some(9_806.65));
+        assert_eq!(factor("us"), factor("µs"));
+        assert_eq!(
+            registry.lookup("kN").unwrap().dimension,
+            registry.lookup("N").unwrap().dimension
+        );
+        // Existing symbols keep their meaning.
+        assert_eq!(factor("min"), Some(60.0));
+        assert_eq!(factor("cd"), Some(1.0));
+        assert_eq!(factor("mm"), Some(0.001));
+    }
+
     use super::*;
 
     #[test]
@@ -1102,6 +1236,58 @@ mod tests {
                 .symbol,
             "°F"
         );
+    }
+
+    #[test]
+    fn structural_system_uses_kilonewtons() {
+        let registry = UnitRegistry::global();
+        let structural = UnitPreferences::structural();
+        let show = |value: f64, symbol: &str| {
+            let quantity = Quantity::new(value, registry.lookup(symbol).expect(symbol));
+            convert_quantity(&quantity, &structural).display()
+        };
+        assert_eq!(show(12500.0, "N"), "12500 N");
+        assert_eq!(show(1000.0, "kgf"), "9.80665 kN");
+        assert_eq!(show(81000.0, "J"), "81 kN·m");
+        assert_eq!(show(2.0, "kPa"), "2 kPa");
+        assert_eq!(show(250.0, "MPa"), "250 MPa");
+        assert_eq!(show(3.0, "tf"), "3 tf");
+        assert_eq!(show(25.0, "mm"), "25 mm");
+        assert_eq!(show(2.0, "bar"), "200 kPa");
+        assert_eq!(show(1.0, "ft"), "0.3048 m");
+        for symbol in ["kN", "MN", "tf", "kPa", "MPa", "GPa", "kJ", "kN·m"] {
+            assert!(registry.lookup(symbol).is_some(), "{symbol}");
+        }
+        let custom = UnitPreferences::new(
+            "custom",
+            BTreeMap::from([("energy".to_string(), "kN·m".to_string())]),
+        );
+        let moment = Quantity::new(81000.0, registry.lookup("J").unwrap());
+        assert_eq!(convert_quantity(&moment, &custom).display(), "81 kN·m");
+
+        let load = Quantity::new(1.0, registry.lookup("kN").unwrap())
+            .div(&Quantity::new(1.0, registry.lookup("m").unwrap()))
+            .unwrap();
+        assert_eq!(convert_quantity(&load, &structural).display(), "1 kN/m");
+        let weight = Quantity::new(25000.0, registry.lookup("N").unwrap())
+            .div(
+                &Quantity::new(1.0, registry.lookup("m").unwrap())
+                    .powi(3)
+                    .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            convert_quantity(&weight, &structural).display(),
+            "25 kN/m^3"
+        );
+        let stress = Quantity::new(1.0, registry.lookup("N").unwrap())
+            .div(
+                &Quantity::new(1.0, registry.lookup("mm").unwrap())
+                    .powi(2)
+                    .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(convert_quantity(&stress, &structural).display(), "1 N/mm^2");
     }
 
     #[test]

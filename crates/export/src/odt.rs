@@ -154,6 +154,13 @@ pub fn export_odt(document: &Document) -> Result<Vec<u8>, ExportError> {
                         images.push((name, bytes, mime));
                     }
                 }
+                Region::Table(table) => {
+                    body.push_str(&blocks_to_odt(
+                        &crate::table::table_region_blocks(document, table),
+                        &mut text_styles,
+                        &mut table_index,
+                    ));
+                }
                 Region::Plot(plot) => {
                     let expressions = plot
                         .series
