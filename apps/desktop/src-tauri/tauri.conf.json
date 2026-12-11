@@ -27,6 +27,9 @@
       "icons/icon.icns"
     ],
     "category": "Education",
+    "publisher": "IngeCalc contributors",
+    "copyright": "Copyright © 2026 IngeCalc contributors",
+    "homepage": "https://github.com/marcel1983/ingecalc",
     "shortDescription": "Open-source engineering calculation worksheet",
     "longDescription": "IngeCalc is an open-source engineering calculation worksheet for Linux and Windows with a Rust core, MathLive editing and JSON documents."
   }
