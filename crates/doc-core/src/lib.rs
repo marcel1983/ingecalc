@@ -92,6 +92,25 @@ impl Dataset {
             .map(|row| row.get(index).and_then(DataCell::as_number))
             .collect()
     }
+
+    /// Values of a column of numbers that may have empty cells, which are
+    /// `NaN` (no data). `None` when a cell holds text or no cell is a number.
+    pub fn numeric_column_with_gaps(&self, index: usize) -> Option<Vec<f64>> {
+        let mut any_number = false;
+        let values = self
+            .rows
+            .iter()
+            .map(|row| match row.get(index) {
+                Some(DataCell::Number(value)) => {
+                    any_number = true;
+                    Some(*value)
+                }
+                Some(DataCell::Empty) | None => Some(f64::NAN),
+                Some(DataCell::Text(_)) => None,
+            })
+            .collect::<Option<Vec<f64>>>()?;
+        any_number.then_some(values)
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

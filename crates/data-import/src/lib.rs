@@ -143,7 +143,11 @@ pub fn dataset_variables(datasets: &[Dataset]) -> Vec<(String, Value)> {
             continue;
         }
         let numeric: Vec<(usize, Vec<f64>)> = (0..dataset.columns.len())
-            .filter_map(|index| dataset.numeric_column(index).map(|values| (index, values)))
+            .filter_map(|index| {
+                dataset
+                    .numeric_column_with_gaps(index)
+                    .map(|values| (index, values))
+            })
             .collect();
         if numeric.is_empty() {
             continue;
@@ -159,7 +163,12 @@ pub fn dataset_variables(datasets: &[Dataset]) -> Vec<(String, Value)> {
             let info = &dataset.columns[*index];
             // A column with a known unit in its header ("Luz (m)") carries
             // it into the calculations; unknown units keep plain numbers.
-            let value = match info.unit.as_deref().and_then(math_eval::parse_unit) {
+            let value = match info
+                .unit
+                .as_deref()
+                .filter(|unit| !is_ambiguous_header_unit(unit))
+                .and_then(math_eval::parse_unit)
+            {
                 Some(unit) => Value::UnitMatrix(UnitMatrix::from_display(column, unit)),
                 None => Value::Matrix(column),
             };
@@ -169,11 +178,12 @@ pub fn dataset_variables(datasets: &[Dataset]) -> Vec<(String, Value)> {
     variables
 }
 
-/// Headers of the columns that hold text or empty cells. They are kept in the
-/// document but are not available in formulas yet.
+/// Headers of the columns that hold text (or no numbers at all). They are
+/// kept in the document but are not available in formulas yet. Empty cells
+/// in a column of numbers are missing data (`NaN`) and do not exclude it.
 pub fn non_numeric_columns(dataset: &Dataset) -> Vec<String> {
     (0..dataset.columns.len())
-        .filter(|&index| dataset.numeric_column(index).is_none())
+        .filter(|&index| dataset.numeric_column_with_gaps(index).is_none())
         .map(|index| dataset.columns[index].header.clone())
         .collect()
 }
@@ -253,17 +263,73 @@ pub fn read_csv(bytes: &[u8]) -> Result<Vec<Vec<DataCell>>, ImportError> {
         .flexible(true)
         .from_reader(text.as_bytes());
 
-    let mut rows = Vec::new();
+    let mut fields: Vec<Vec<String>> = Vec::new();
     for record in reader.records() {
         let record = record.map_err(|error| ImportError::Csv(error.to_string()))?;
-        rows.push(
-            record
-                .iter()
-                .map(|field| parse_cell(field, decimal_comma))
-                .collect(),
-        );
+        fields.push(record.iter().map(str::to_owned).collect());
     }
-    Ok(rows)
+
+    let width = fields.iter().map(Vec::len).max().unwrap_or(0);
+    let thousands = (0..width)
+        .map(|column| decimal_comma && dots_group_thousands(&fields, column))
+        .collect::<Vec<_>>();
+    Ok(fields
+        .iter()
+        .map(|row| {
+            row.iter()
+                .enumerate()
+                .map(|(column, field)| {
+                    if thousands[column] && is_thousands_grouped(field.trim()) {
+                        parse_cell(&field.replace('.', ""), decimal_comma)
+                    } else {
+                        parse_cell(field, decimal_comma)
+                    }
+                })
+                .collect()
+        })
+        .collect())
+}
+
+/// In a file with a decimal comma, a dot in `1.500` groups thousands. The
+/// column decides: the dots group thousands when the column also has
+/// numbers with a decimal comma, or when every number with a dot is written
+/// in groups of three (`1.500`, `12.000`). A column such as `5.2` or `0.125`
+/// keeps the dot as the decimal point.
+fn dots_group_thousands(rows: &[Vec<String>], column: usize) -> bool {
+    let numbers = rows
+        .iter()
+        .filter_map(|row| row.get(column))
+        .map(|field| field.trim())
+        .filter(|field| parse_number(field, true).is_some());
+    let mut with_dot = 0;
+    for field in numbers {
+        if field.contains(',') {
+            return true;
+        }
+        if field.contains('.') {
+            if !is_thousands_grouped(field) {
+                return false;
+            }
+            with_dot += 1;
+        }
+    }
+    with_dot > 0
+}
+
+/// `1.500`, `-12.000.000`: digits in groups of three after a first group of
+/// one to three digits that does not start with zero.
+fn is_thousands_grouped(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let mut groups = digits.split('.');
+    let Some(first) = groups.next() else {
+        return false;
+    };
+    let mut rest = groups.peekable();
+    rest.peek().is_some()
+        && (1..=3).contains(&first.len())
+        && !first.starts_with('0')
+        && first.chars().all(|c| c.is_ascii_digit())
+        && rest.all(|group| group.len() == 3 && group.chars().all(|c| c.is_ascii_digit()))
 }
 
 fn decode_text(bytes: &[u8]) -> String {
@@ -484,7 +550,9 @@ fn build_dataset(
             match cell {
                 DataCell::Text(text) => {
                     headers[index] = text.clone();
-                    units[index] = split_header_unit(text).1;
+                    units[index] = split_header_unit(text)
+                        .1
+                        .filter(|unit| !is_ambiguous_header_unit(unit));
                 }
                 DataCell::Number(value) => headers[index] = value.to_string(),
                 DataCell::Empty => {}
@@ -497,7 +565,7 @@ fn build_dataset(
                     let unit = text
                         .trim()
                         .trim_matches(|c| matches!(c, '[' | ']' | '(' | ')'));
-                    if !unit.is_empty() {
+                    if !unit.is_empty() && !is_ambiguous_header_unit(unit) {
                         units[index] = Some(unit.to_owned());
                     }
                 }
@@ -607,6 +675,13 @@ pub fn split_header_unit(header: &str) -> (String, Option<String>) {
         }
     }
     (header.to_owned(), None)
+}
+
+/// Single letters that a header uses as a label or with another meaning:
+/// `Peso (T)` is tonnes, not tesla, and `Temperatura (C)` is degrees
+/// Celsius, not coulombs. Such columns stay plain numbers.
+fn is_ambiguous_header_unit(unit: &str) -> bool {
+    matches!(unit.trim(), "T" | "C")
 }
 
 fn looks_like_unit(text: &str) -> bool {

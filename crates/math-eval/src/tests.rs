@@ -442,3 +442,57 @@ fn vectors_with_units_keep_them_in_calculations() {
     assert!(shown("cmp").starts_with("error: unit error"));
     assert_eq!(shown("literal"), "[1, 2.5] m");
 }
+
+#[test]
+fn missing_data_is_skipped_in_statistics() {
+    let nan = f64::NAN;
+    let data = vec![
+        (
+            "v".to_string(),
+            unit_vector(&[12.0, nan, 18.0, 15.0], "kN/m"),
+        ),
+        ("x".to_string(), unit_vector(&[4.0, 5.0, nan, 6.0], "m")),
+        (
+            "p".to_string(),
+            Value::Matrix(vec![vec![1.0], vec![nan], vec![3.0]]),
+        ),
+    ];
+    let items = [
+        ("sum", "sum(v)"),
+        ("mean", "mean(v)"),
+        ("max", "max(v)"),
+        ("min", "min(v)"),
+        ("median", "median(v)"),
+        ("count", "count(t, v, t > 13 kN/m)"),
+        ("cumsum", "cumsum(p)"),
+        ("plainmean", "mean(p)"),
+        ("index", "v[2]"),
+        ("lookup", "lookup(5 m, x, v)"),
+        ("interp", "interp(5 m, x, v)"),
+    ]
+    .map(|(id, text)| (id.to_string(), text.to_string()));
+    let results = evaluate_document_with_constants_and_data(&items, &[], &data);
+    let shown = |id: &str| {
+        let evaluation = results.iter().find(|item| item.id == id).unwrap();
+        match &evaluation.result {
+            Ok(value) => value.display(),
+            Err(error) => format!("error: {error}"),
+        }
+    };
+    assert_eq!(shown("sum"), "45 kN/m");
+    assert_eq!(shown("mean"), "15 kN/m");
+    assert_eq!(shown("max"), "18 kN/m");
+    assert_eq!(shown("min"), "12 kN/m");
+    assert_eq!(shown("median"), "15 kN/m");
+    assert_eq!(shown("count"), "2");
+    assert_eq!(shown("cumsum"), "[1; NaN; 4]");
+    assert_eq!(shown("plainmean"), "2");
+    assert!(shown("index").contains("celda vacía"), "{}", shown("index"));
+    assert!(
+        shown("lookup").contains("celda vacía"),
+        "{}",
+        shown("lookup")
+    );
+    // (5 m, NaN) is left out: 12 + (15 - 12)·(5 - 4)/(6 - 4) = 13.5.
+    assert_eq!(shown("interp"), "13.5 kN/m");
+}

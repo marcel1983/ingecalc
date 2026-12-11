@@ -4,6 +4,19 @@ Todas las versiones relevantes de IngeCalc se documentan aquí.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Punto de miles en CSV con `;`.** `1.500` se leía como 1,5; ahora es 1500
+  cuando la columna tiene comas decimales o todos sus números con punto van en
+  grupos de tres. `5.2` y `0.125` siguen siendo decimales.
+- **Celdas vacías en columnas de números.** Una celda vacía dejaba toda la
+  columna fuera de las fórmulas. Ahora es un dato que falta (`NaN`): `sum`,
+  `mean`, `max`, `min`, `median`, `stdev`, `var`, `count`, `cumsum` e `interp`
+  la omiten, como Excel, y un índice, `pick`, `lookup` o `vlookup` que pida ese
+  dato da un error claro. En Excel y CSV exportados queda como celda vacía.
+- **`(T)` y `(C)` en encabezados** ya no se toman como tesla y culombio; la
+  columna queda sin unidad (usa `(t)`, `(tf)` o `(degC)`).
+
 ## [0.1.9] - 2026-12-06
 
 ### Added

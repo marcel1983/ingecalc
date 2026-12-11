@@ -1334,7 +1334,8 @@ fn build_results_sheet(columns: &[crate::data_results::ResultColumn]) -> Sheet {
     for row in 0..rows {
         let excel_row = sheet.add_row();
         for (index, column) in columns.iter().enumerate() {
-            if let Some(value) = column.values.get(row) {
+            // Missing data (NaN, from an empty cell) stays an empty cell.
+            if let Some(value) = column.values.get(row).filter(|value| value.is_finite()) {
                 sheet.number(excel_row, index as u32 + 1, *value, STYLE_NUMBER);
             }
         }
